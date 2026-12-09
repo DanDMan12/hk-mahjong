@@ -133,13 +133,22 @@ export function rankDiscards(state, seat, { dangerWeight = 0 } = {}) {
   for (const tile of new Set(p.hand)) {
     const counts = toCounts(p.hand);
     counts[idx(tile)]--;
-    const ts = allTargets(state, seat, counts);
-    const best = ts.sort(byCloseness)[0];
-    const tilesAway = best ? best.tilesAway : 99;
-    const useful = best && !best.c.orphans
-      ? usefulTiles(best.cc, best.mc, vis, { allowed: best.c.allowed, shape: best.c.shape }).reduce((a, u) => a + u.left, 0) : 0;
+    const ts = allTargets(state, seat, counts).sort(byCloseness);
     const d = danger(state, seat, tile);
-    const value = -10 * (tilesAway + (best?.selfDrawOnly ? 0.5 : 0)) + 0.1 * useful + 0.3 * (best?.fan ?? 0) - dangerWeight * d;
+    // Score each target tied for closest and keep the best: keeping a tile that opens a pricier but
+    // narrower hand must not hide the wider hand that's still open.
+    const key = t => t.tilesAway + (t.selfDrawOnly ? 0.5 : 0);
+    let best = null, useful = 0, value = -Infinity;
+    const tied = ts.filter(t => key(t) === key(ts[0]));
+    for (const t of tied) {
+      const u = t.c.orphans ? 0 : usefulTiles(t.cc, t.mc, vis, { allowed: t.c.allowed, shape: t.c.shape }).reduce((a, x) => a + x.left, 0);
+      const v = -10 * key(t) + 0.1 * u + 0.3 * t.fan;
+      if (v > value) { best = t; useful = u; value = v; }
+    }
+    if (!best) value = -10 * 99;
+    value += 0.05 * tied.reduce((a, t) => a + t.fan, 0); // tie-break: keep the most hands open
+    value -= dangerWeight * d;
+    const tilesAway = best ? best.tilesAway : 99;
     out.push({ tile, tilesAway, useful, bestTarget: best ? { id: best.c.id, name: best.c.name, fan: best.fan, selfDrawOnly: best.selfDrawOnly } : null, danger: d, value });
   }
   return out.sort((a, b) => b.value - a.value);

@@ -66,3 +66,11 @@ test('help shows where the fan come from and warns when the minimum is fragile',
   assert.equal(t.fan, 3);
   assert.ok(t.keepConcealed && t.noFlowersNeeded && !t.selfDrawOnly);
 });
+
+test('coach throws a worthless wind before your double-value wind', () => {
+  // you are East in an East round: East is worth 2 fan as a pung, North is worth nothing
+  const s = at(['m8','m8','p5','p8','s1','s4','s5','s5','s7','we','wn','dg','dg','dw'], { bonus: [] });
+  s.prevailing = 0;
+  const order = rankDiscards(s, 0).map(r => r.tile);
+  assert.ok(order.indexOf('wn') < order.indexOf('we'), order.join());
+});
