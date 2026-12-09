@@ -125,13 +125,11 @@ button { font: inherit; color: inherit; }
 
 /* drag to discard */
 .hand-tile { touch-action: none; }
-.hand-tile.drag-src { display: none; }
+.hand-tile.drag-src { visibility: hidden; }
+.hand.dragging .hand-tile.drawn { margin-left: 0; }
 .drag-ghost { position: fixed; z-index: 40; pointer-events: none; margin: 0; transition: filter .15s;
   filter: drop-shadow(0 10px 14px rgba(0,0,0,.5)); will-change: transform; }
 .drag-ghost.over-table { filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(45,212,191,.8)); }
-.hand.dragging .hand-tile { transition: transform .12s, margin .15s ease-out; }
-.hand-tile.ins-before { margin-left: calc(var(--tw) + 8px); }
-.hand-tile.ins-after { margin-right: calc(var(--tw) + 8px); }
 .btn.tool.sort { margin-left: 8px; padding: 4px 10px; font-size: .85rem; }
 
 /* claim buttons in the middle of the table */

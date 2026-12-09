@@ -36,7 +36,7 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
       P('pointerdown', r.x + r.width / 2, r.y + r.height / 2, h);
       for (let i = 1; i <= 6; i++) { P('pointermove', r.x + r.width / 2, r.y + r.height / 2 - i * (r.y + r.height / 2 - felt.y - felt.height / 2) / 6, D()); await sleep(20); }
       ok(D().querySelector('.drag-ghost'), 'dragging shows a floating tile');
-      ok(h.getBoundingClientRect().width === 0, 'dragged tile leaves the hand while dragging');
+      ok(getComputedStyle(h).visibility === 'hidden', 'dragged tile leaves an empty spot in the hand while dragging');
       P('pointerup', felt.x + felt.width / 2, felt.y + felt.height / 2, D());
       await sleep(600);
       if (D().querySelector('.dialog.coach')) click('[data-act=coachGo]');
@@ -56,12 +56,13 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
     { const kinds = () => [...D().querySelectorAll('.hand-tile')].map(t => t.dataset.kind);
       const k0 = kinds(), ts = D().querySelectorAll('.hand-tile'), a = ts[0].getBoundingClientRect(), z = ts[ts.length - 1].getBoundingClientRect();
       const P = (type, x, y, el) => el.dispatchEvent(new (W().PointerEvent)(type, { clientX: x, clientY: y, bubbles: true, pointerId: 9, pointerType: 'mouse', isPrimary: true, button: 0 }));
+      const hand = D().querySelector('.hand'), h0 = hand.offsetHeight; let rowsSame = true;
       P('pointerdown', a.x + 5, a.y + 5, ts[0]);
       P('pointermove', a.x + 5, a.y + 30, D()); P('pointermove', ts[3].getBoundingClientRect().x + 2, ts[3].getBoundingClientRect().y + 5, D());
       await sleep(250);
-      { const g = [...D().querySelectorAll('.hand-tile')].find(t => t.classList.contains('ins-before'));
-        ok(g && parseFloat(getComputedStyle(g).marginLeft) > g.getBoundingClientRect().width * 0.8, 'a slot opens where the tile will land'); }
-      for (let i = 1; i <= 5; i++) { P('pointermove', a.x + 5 + (z.right - 2 - a.x - 5) * i / 5, a.y + 5 + (z.y + z.height / 2 - a.y - 5) * i / 5, D()); await sleep(20); }
+      ok([...hand.children].findIndex(t => t.classList.contains('drag-src')) === 3, 'a slot opens where the tile will land');
+      for (let i = 1; i <= 10; i++) { P('pointermove', a.x + 5 + (z.right - 2 - a.x - 5) * i / 10, a.y + 5 + (z.y + z.height / 2 - a.y - 5) * i / 10, D()); await sleep(20); rowsSame &&= hand.offsetHeight === h0; }
+      ok(rowsSame, 'dragging never adds a row to the hand');
       P('pointerup', z.right - 2, z.y + z.height / 2, D());
       await sleep(400);
       const k1 = kinds();

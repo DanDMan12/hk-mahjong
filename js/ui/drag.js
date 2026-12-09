@@ -3,7 +3,7 @@
 const THRESHOLD = 8;
 
 export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
-  let start = null, ghost = null, src = null, dragged = false;
+  let start = null, ghost = null, src = null, dragged = false, slots = [], home = 0;
 
   root.addEventListener('pointerdown', e => {
     const t = e.target.closest('.hand-tile');
@@ -21,6 +21,9 @@ export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
       src = start.t;
       src.classList.add('drag-src');
       src.parentElement.classList.add('dragging');
+      // where each tile sits now; the hole moves between these spots, so the layout never changes shape
+      slots = [...src.parentElement.children].map(t => t.getBoundingClientRect());
+      home = [...src.parentElement.children].indexOf(src);
       ghost = src.cloneNode(true);
       ghost.classList.remove('selected', 'drag-src', 'has-danger');
       ghost.classList.add('drag-ghost');
@@ -34,15 +37,21 @@ export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
     markInsert(overTable(e) ? -1 : insertAt(e));
   };
 
-  // index among the other hand tiles where the dragged tile would land
+  // the spot (= index in the rearranged hand) nearest the finger, measured on the layout from drag start
   const insertAt = e => {
-    const others = [...root.querySelectorAll('.hand-tile')].filter(t => t !== src);
-    const i = others.findIndex(t => { const r = t.getBoundingClientRect(); return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2); });
-    return i < 0 ? others.length : i;
+    let best = 0, bd = Infinity;
+    slots.forEach((r, i) => {
+      const d = Math.hypot(e.clientX - (r.left + r.width / 2), (e.clientY - (r.top + r.height / 2)) * 1.5);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
   };
+  // move the invisible dragged tile to spot i (-1: back where it started), opening the gap there
   const markInsert = i => {
-    const others = [...root.querySelectorAll('.hand-tile')].filter(t => t !== src);
-    others.forEach((t, j) => { t.classList.toggle('ins-before', j === i); t.classList.toggle('ins-after', i === others.length && j === others.length - 1); });
+    if (!src?.parentElement) return;
+    const hand = src.parentElement, others = [...hand.children].filter(t => t !== src);
+    const at = i < 0 ? home : i;
+    if ([...hand.children].indexOf(src) !== at) hand.insertBefore(src, others[at] ?? null);
   };
 
   const overTable = e => {
@@ -58,7 +67,6 @@ export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
     const g = ghost; ghost = null;
     const from = g.style.transform;
     const to = insertAt(e);
-    markInsert(-1);
     src?.parentElement?.classList.remove('dragging');
     if (overTable(e) && canDiscard()) {
       // fly into the discard pile, then discard
@@ -71,6 +79,7 @@ export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
     } else {
       g.animate([{ transform: from }, { transform: 'translate(0,0) rotate(0deg) scale(1)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
       if (!overTable(e) && to !== s.idx) { g.remove(); onReorder(s.idx, to); return; }
+      markInsert(-1);
       setTimeout(() => { g.remove(); src?.classList.remove('drag-src'); }, 160);
     }
   };
