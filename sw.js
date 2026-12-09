@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE when any app file changes so phones pick up the update.
-const CACHE = 'hkmj-v8';
+const CACHE = 'hkmj-v9';
 const FILES = [
   "./",
   "./css/app.css",
@@ -29,6 +29,12 @@ const FILES = [
   "./js/ui/panels.js",
   "./js/ui/table.js",
   "./js/ui/tiles-svg.js",
+  "./sounds/alert.mp3",
+  "./sounds/discard.mp3",
+  "./sounds/drawn.mp3",
+  "./sounds/lose.mp3",
+  "./sounds/meld.mp3",
+  "./sounds/win.mp3",
 ];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

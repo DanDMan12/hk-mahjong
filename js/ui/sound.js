@@ -1,4 +1,4 @@
-// Sound effects, synthesised with Web Audio (no audio files).
+// Sound effects: ElevenLabs recordings in sounds/*.mp3, with synthesised Web Audio fallbacks.
 import { whoMustAct } from '../core/game.js';
 
 const MELDS = ['pung', 'chow', 'kong', 'concealedKong', 'addKong'];
@@ -31,7 +31,7 @@ const ac = () => {
 export function unlockAudio() {
   const go = () => {
     try {
-      const c = ac(), b = c.createBufferSource();
+      const c = ac(), b = c.createBufferSource(); load(c);
       b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); // silent blip (iOS needs it)
       if (c.state === 'running') ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.removeEventListener(ev, go, true));
     } catch (e) { console.warn('sound', e); }
@@ -72,10 +72,25 @@ const SOUNDS = {
   drawn: t => { tone(t, 330, 0.35, 0.12, 'sine'); tone(t + 0.2, 294, 0.45, 0.12, 'sine'); },
 };
 
+// Recorded sounds, decoded on first use; until one is ready (or if it fails) the synth plays.
+const recs = {};
+function load(c) {
+  if (Object.keys(recs).length) return;
+  for (const n of Object.keys(SOUNDS)) {
+    recs[n] = null;
+    fetch(new URL(`../../sounds/${n}.mp3`, import.meta.url)).then(r => r.arrayBuffer())
+      .then(b => c.decodeAudioData(b)).then(buf => { recs[n] = buf; }).catch(() => {});
+  }
+}
+function rec(c, buf, t) {
+  const b = c.createBufferSource(); b.buffer = buf; b.connect(c.destination); b.start(t);
+}
+
 export function playAll(names, on = true) {
   if (!on || !names.length || typeof window === 'undefined') return;
   try {
-    const t = ac().currentTime + 0.01;
-    names.forEach((n, i) => SOUNDS[n]?.(t + i * 0.12));
+    const c = ac(), t = c.currentTime + 0.01;
+    load(c);
+    names.forEach((n, i) => recs[n] ? rec(c, recs[n], t + i * 0.12) : SOUNDS[n]?.(t + i * 0.12));
   } catch (e) { console.warn('sound', e); } // no audio available
 }
