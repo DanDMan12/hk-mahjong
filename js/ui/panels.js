@@ -205,10 +205,12 @@ export function onAction(a, el, ctx) {
 export function installTileNames(root) {
   let timer = null, tip = null, fired = false;
   const hide = () => { clearTimeout(timer); tip?.remove(); tip = null; };
+  let sx = 0, sy = 0;
+  document.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) clearTimeout(timer); });
   root.addEventListener('pointerdown', e => {
     const t = e.target.closest('.tile[data-kind]');
     if (!t || e.pointerType === 'mouse') return;
-    fired = false;
+    fired = false; sx = e.clientX; sy = e.clientY;
     timer = setTimeout(() => {
       fired = true;
       const n = tileName(t.dataset.kind), r = t.getBoundingClientRect();
@@ -220,7 +222,10 @@ export function installTileNames(root) {
       tip.style.top = `${Math.max(8, r.top - tip.offsetHeight - 8)}px`;
     }, 450);
   });
-  ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => root.addEventListener(ev, () => setTimeout(hide, fired ? 900 : 0), true));
-  root.addEventListener('click', e => { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
+  ['pointerup', 'pointercancel', 'scroll'].forEach(ev => document.addEventListener(ev, () => {
+    clearTimeout(timer); setTimeout(hide, fired ? 900 : 0);
+    setTimeout(() => { fired = false; }, 0); // only swallow the click of the long-press itself
+  }, true));
+  root.addEventListener('click', e => { if (fired) { e.stopPropagation(); e.preventDefault(); } }, true);
   root.addEventListener('contextmenu', e => { if (e.target.closest('.tile')) e.preventDefault(); });
 }

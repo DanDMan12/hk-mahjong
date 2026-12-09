@@ -1,8 +1,9 @@
 import { newMatch, apply, legalActions, whoMustAct } from './core/game.js';
 import { chooseAction } from './bots/bots.js';
 import { loadGame, saveGame, clearGame, loadSettings, saveSettings, recordHand } from './store/store.js';
-import { renderGame, diceDialog, resultDialog, matchOverDialog } from './ui/table.js';
+import { renderGame, diceDialog, resultDialog, matchOverDialog, handList } from './ui/table.js';
 import * as panels from './ui/panels.js';
+import { installDrag } from './ui/drag.js';
 
 const app = document.getElementById('app');
 const store = window.localStorage;
@@ -37,8 +38,10 @@ export function act(action, { skipCoach = false } = {}) {
     const warn = panels.coachWarning(state, action, settings);
     if (warn) { setUi({ coach: { warn, action } }); return; }
   }
+  // keep the player's own arrangement: freeze what's on screen (handList drops tiles that leave)
+  const handOrder = ui.handOrder && action.seat === 0 ? handList(state, ui.handOrder).list : ui.handOrder;
   state = apply(state, action);
-  ui = { ...ui, selected: null, coach: null, help: false };
+  ui = { ...ui, handOrder, selected: null, coach: null, help: false };
   afterChange();
 }
 
@@ -104,7 +107,8 @@ app.addEventListener('click', e => {
   if (a === 'resume') { state = loadGame(store); ui = { screen: 'game', selected: null, dialog: null, openHands: false }; render(); return runBots(); }
   if (a === 'home') { ui = { screen: 'home' }; if (state?.phase === 'matchOver') clearGame(store); return render(); }
   if (a === 'closeDialog') { ui = { ...ui, dialog: null }; render(); return runBots(); }
-  if (a === 'nextHand') { ui = { ...ui, review: null }; return act({ seat: 0, type: 'nextHand' }, { skipCoach: true }); }
+  if (a === 'sortHand') return setUi({ handOrder: null });
+  if (a === 'nextHand') { ui = { ...ui, review: null, handOrder: null }; return act({ seat: 0, type: 'nextHand' }, { skipCoach: true }); }
   if (a === 'level') { setSettings({ ...settings, botLevel: el.dataset.level }); return; }
   panels.onAction(a, el, { act, setUi, setSettings, getState, getUi, settings, store, undoTo: s => { state = s; ui = { ...ui, selected: null, coach: null }; afterChange(); } });
 });
@@ -116,6 +120,17 @@ function onTile(kind) {
 }
 
 panels.installTileNames(app);
+installDrag(app, {
+  canDrag: () => !!state && ui.screen === 'game' && !ui.dialog && !ui.coach && !ui.help && !ui.review && !['handOver', 'matchOver'].includes(state.phase),
+  canDiscard: () => state.phase === 'discard' && state.turn === 0,
+  onDrop: kind => act({ seat: 0, type: 'discard', tile: kind }),
+  onReorder: (from, to) => {
+    const list = handList(state, ui.handOrder).list;
+    const [k] = list.splice(from, 1);
+    list.splice(to, 0, k);
+    setUi({ handOrder: list });
+  },
+});
 
 // Dev hooks for scripted screenshots: ?dev=game&seed=N&auto=K plays K human moves with the bot brain.
 const qs = new URLSearchParams(location.search);

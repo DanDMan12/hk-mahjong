@@ -122,3 +122,13 @@ button { font: inherit; color: inherit; }
   .btn.tool { font-size: 1rem; padding: 8px 14px; }
   .topbar { padding: 10px 16px; font-size: 1.1rem; }
 }
+
+/* drag to discard */
+.hand-tile { touch-action: none; }
+.hand-tile.drag-src { opacity: .25; }
+.drag-ghost { position: fixed; z-index: 40; pointer-events: none; margin: 0; transition: filter .15s;
+  filter: drop-shadow(0 10px 14px rgba(0,0,0,.5)); will-change: transform; }
+.drag-ghost.over-table { filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(45,212,191,.8)); }
+.hand-tile.ins-before { box-shadow: -5px 0 0 -1px #2dd4bf; }
+.hand-tile.ins-after { box-shadow: 5px 0 0 -1px #2dd4bf; }
+.btn.tool.sort { margin-left: 8px; padding: 4px 10px; font-size: .85rem; }

@@ -45,24 +45,36 @@ export function statusText(s) {
   const who = whoMustAct(s);
   if (who.includes(0)) {
     if (s.phase === 'claim') return `Claim ${tileName(s.lastDiscard.tile).en}?`;
-    return 'Your turn — discard';
+    return 'Your turn — drag a tile to the table';
   }
   return 'Waiting…';
 }
 
-function handTray(s, ui) {
+// Hand in display order: the player's own arrangement (ui.handOrder) if any, else sorted;
+// tiles not in the arrangement (new draws) go at the end, the just-drawn tile last.
+export function handList(s, order) {
   const p = s.players[0];
-  let list = sortTiles(p.hand), drawn = null;
-  if (s.phase === 'discard' && s.turn === 0 && s.drawn && list.includes(s.drawn)) {
-    list.splice(list.indexOf(s.drawn), 1); drawn = s.drawn;
-  }
+  const drawn = s.phase === 'discard' && s.turn === 0 && s.drawn && p.hand.includes(s.drawn) ? s.drawn : null;
+  const left = [...p.hand];
+  let base = order;
+  if (!base) { base = sortTiles(left); if (drawn) base.splice(base.lastIndexOf(drawn), 1); }
+  const out = [];
+  for (const k of base) { const i = left.indexOf(k); if (i >= 0) { out.push(k); left.splice(i, 1); } }
+  const tail = sortTiles(left);
+  if (drawn && tail.includes(drawn)) { tail.splice(tail.indexOf(drawn), 1); tail.push(drawn); }
+  const list = [...out, ...tail];
+  return { list, drawnIdx: drawn && tail.at(-1) === drawn ? list.length - 1 : -1 };
+}
+
+function handTray(s, ui) {
+  const { list, drawnIdx } = handList(s, ui.handOrder);
   const dangerOf = ui.dangerMap ?? {};
-  const one = (k, extra = '') => {
+  return list.map((k, i) => {
     const d = dangerOf[k];
     const style = d !== undefined ? `style="--danger:${d.toFixed(2)}"` : '';
-    return tile(k, `hand-tile ${ui.selected === k ? 'selected' : ''} ${d !== undefined ? 'has-danger' : ''} ${extra}`, `data-act="tile" ${style}`);
-  };
-  return list.map(k => one(k)).join('') + (drawn ? one(drawn, 'drawn') : '');
+    const cls = `hand-tile ${ui.selected === k ? 'selected' : ''} ${d !== undefined ? 'has-danger' : ''} ${i === drawnIdx ? 'drawn' : ''}`;
+    return tile(k, cls, `data-act="tile" data-idx="${i}" ${style}`);
+  }).join('');
 }
 
 function actionButtons(s) {
@@ -97,7 +109,7 @@ export function renderGame(s, ui) {
       <div class="hand-no">Hand ${s.handNo + 1} · ${s.mode === 'real' ? 'Real' : 'Practice'}</div></div>
   </div></div>
   <section class="me">
-    <div class="me-head">${seatLabel(s, 0)}<h2>Your hand</h2><span class="status">${statusText(s)}</span></div>
+    <div class="me-head">${seatLabel(s, 0)}<h2>Your hand</h2><button class="btn tool sort" data-act="sortHand" title="Sort your hand">⇅ Sort</button><span class="status">${statusText(s)}</span></div>
     ${me.melds.length || me.bonus.length ? `<div class="me-sets">${meldsHtml(me.melds)}${tiles(me.bonus, 'sm bonus')}</div>` : ''}
     <div class="hand">${handTray(s, ui)}</div>
     <div class="actions">${actionButtons(s)}${ui.toolbar ?? ''}</div>
