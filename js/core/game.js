@@ -14,6 +14,7 @@ export function newMatch({ seed, mode = 'practice', settings, names, bots }) {
   const east = totals.indexOf(Math.max(...totals));
   const s = {
     version: 1, seed, rng, settings: { ...settings }, mode, ruleset: R.id, dice,
+    init: { seed, mode, settings: { ...settings }, names: [...names], bots: [...bots] },
     players: names.map((name, i) => ({ name, bot: bots[i], wind: (i - east + 4) % 4, hand: [], melds: [], bonus: [], discards: [], score: 0 })),
     dealer: east, firstDealer: east, prevailing: 0, handNo: 0,
     wall: [], dead: [], turn: east, phase: 'discard', drawn: null, lastDiscard: null, claim: null,
@@ -231,4 +232,9 @@ function doNextHand(s) {
   s.players.forEach((p, i) => { p.wind = (i - s.dealer + 4) % 4; });
   s.handNo++;
   startHand(s);
+}
+
+// Rebuild a match from its start parameters and action log.
+export function replay(init, actions) {
+  return actions.reduce(apply, newMatch(init));
 }

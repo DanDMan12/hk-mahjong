@@ -12,7 +12,7 @@ function afterClaim(state, seat, used, meld) {
   return { ...state, players: state.players.map((q, i) => (i === seat ? { ...q, hand, melds: [...q.melds, meld] } : q)) };
 }
 
-function claimHelps(state, seat, a) {
+export function claimHelps(state, seat, a) {
   const tile = state.lastDiscard.tile;
   const used = a.type === 'chow' ? a.tiles : Array(a.type === 'kong' ? 3 : 2).fill(tile);
   const tiles = a.type === 'chow' ? [...a.tiles, tile] : [...used, tile];
