@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tile gallery</title><link rel="stylesheet" href="../css/tiles.css">
+<style>body{background:#0f3d2e;margin:12px;font-family:system-ui;color:#cfe}.row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}</style></head>
+<body><div id="g"></div>
+<script type="module">
+import { KINDS, BONUS } from '../js/core/tiles.js';
+import { tileEl, tileBackSvg } from '../js/ui/tiles-svg.js';
+const g = document.getElementById('g');
+for (const group of [KINDS.slice(0,9), KINDS.slice(9,18), KINDS.slice(18,27), KINDS.slice(27), BONUS]) {
+  const row = document.createElement('div'); row.className = 'row';
+  group.forEach(k => row.append(tileEl(k)));
+  g.append(row);
+}
+const back = document.createElement('div'); back.className = 'tile'; back.innerHTML = tileBackSvg(); g.append(back);
+</script></body></html>

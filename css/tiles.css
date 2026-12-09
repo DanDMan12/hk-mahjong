@@ -1,0 +1,2 @@
+.tile { display: inline-block; width: var(--tw, 44px); aspect-ratio: 60 / 82; flex: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.tile svg { width: 100%; height: 100%; display: block; }
