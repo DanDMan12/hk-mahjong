@@ -152,9 +152,8 @@ button { font: inherit; color: inherit; }
   .opp.left .opp-hand, .opp.right .opp-hand { flex: 1 1 0; min-height: 0; width: 100%; container-type: size; align-items: center; justify-content: flex-start; }
   .tile.back.side { --tw: min(26px, calc((100cqh / 14 - 1px) * 82 / 60)); }
   .opp.left .opp-hand .tile:not(.side), .opp.right .opp-hand .tile:not(.side) { --tw: min(20px, calc((100cqh / 14 - 1px) * 60 / 82)); }
-  /* your hand in one row: tiles as wide as the row allows (--n = tiles in hand) */
-  .hand { flex-wrap: nowrap; gap: 3px; --tw: min(calc((min(100vw, 720px) - 32px - var(--n) * 3px) / var(--n)), 54px); }
-  .hand-tile.drawn { margin-left: 8px; }
+  /* your hand: big tiles in two even rows (--r = tiles per row) */
+  .hand { gap: 4px; --tw: min(calc((min(100vw, 720px) - 42px - (var(--r) - 1) * 4px) / var(--r)), 58px); }
   .me-head h2 { display: none; }
   /* tool buttons in one row */
   .actions .tools { flex-wrap: nowrap; margin-left: 0; width: 100%; overflow-x: auto; scrollbar-width: none; }
