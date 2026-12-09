@@ -13,6 +13,7 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
   const D = () => f.contentDocument, W = () => f.contentWindow;
   const click = sel => { const el = typeof sel === 'string' ? D().querySelector(sel) : sel; if (!el) throw new Error('missing ' + sel); el.click(); };
   W().onerror = e => log('ERROR ' + e);
+  W().onunhandledrejection = e => log('FAIL unhandled: ' + (e.reason?.message ?? e.reason));
   try {
     click('[data-act=new][data-mode=practice]');
     ok(D().querySelector('.dice-dialog'), 'dice dialog shown');
@@ -37,8 +38,23 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
     click('[data-act=undo]');
     const g = JSON.parse(W().localStorage.getItem('hkmj.game'));
     ok(!g.log.some(a => a.seat === 0 && a.type === 'discard') , 'undo removed my discard');
+    // undo while a bot is still "thinking" must not make the bot act for a stale seat
+    { const h = D().querySelector('.hand-tile'); click(h); click(D().querySelector('.hand-tile.selected'));
+      if (D().querySelector('.dialog.coach')) click('[data-act=coachGo]');
+      await sleep(100); click('[data-act=undo]'); await sleep(1500);
+      ok(D().querySelector('.status').textContent.includes('Your turn'), 'undo during bot delay leaves me to act'); }
+    // help -> all hands -> back during a bot turn must not stall the bots
+    { const h = D().querySelector('.hand-tile'); click(h); click(D().querySelector('.hand-tile.selected'));
+      if (D().querySelector('.dialog.coach')) click('[data-act=coachGo]');
+      const n = JSON.parse(W().localStorage.getItem('hkmj.game')).log.length;
+      click('[data-act=help]'); click('[data-act=screen][data-screen=reference]'); await sleep(1200); click('[data-act=backToGame]');
+      let moved = false; try { await until(() => JSON.parse(W().localStorage.getItem('hkmj.game')).log.length > n + 1, 6000); moved = true; } catch {}
+      ok(moved, 'bots resume after Help -> All hands -> Back'); }
     click('[data-act=toggleOpen]');
     ok(D().querySelector('.opp.top .opp-hand .tile:not(.back)'), 'open hands shows bot tiles');
+    for (let i = 0; i < 40 && !D().querySelector('.status').textContent.includes('Your turn'); i++) {
+      const pass = D().querySelector('.btn.act.pass'); if (pass) pass.click(); await sleep(500);
+    }
     click('[data-act=toggle][data-key=danger]');
     ok(D().querySelector('.hand-tile.has-danger'), 'danger meter tints tiles');
     click('[data-act=home]');

@@ -17,7 +17,7 @@ let busy = false;
 
 export const getState = () => state;
 export const getUi = () => ui;
-export function setUi(patch) { ui = { ...ui, ...patch }; render(); }
+export function setUi(patch) { ui = { ...ui, ...patch }; render(); if (ui.screen === 'game') runBots(); }
 export function setSettings(s) { settings = s; saveSettings(store, s); render(); }
 
 function startMatch(mode) {
@@ -64,6 +64,7 @@ async function runBots() {
       const wasDiscard = state.phase === 'discard';
       await sleep(wasDiscard ? BOT_DELAY : 150);
       if (ui.screen !== 'game' || ui.dialog) break;
+      if (!whoMustAct(state).includes(seat)) continue; // state changed while waiting (undo, new game)
       const r = chooseAction(state, seat, rng);
       rng = r.rng;
       state = apply(state, r.action);

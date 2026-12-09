@@ -73,9 +73,26 @@ test('stats only count Real games', () => {
   assert.equal(getStats(st).hands, 0);
   s.mode = 'real';
   recordHand(st, s, 1);
+  s.handNo = 1;
   s.result = { winner: 2, from: 0, selfDrawn: false, score: { fan: 3 }, deltas: [-32, 0, 32, 0] };
   recordHand(st, s, 3);
   const g = getStats(st);
   assert.equal(g.hands, 2); assert.equal(g.wins, 1); assert.equal(g.winRate, 0.5);
   assert.equal(g.avgFan, 4); assert.equal(g.dealIns, 1); assert.equal(g.mistakesPerHand, 2);
+});
+
+test('recording the same hand twice counts once (resume at the result screen)', () => {
+  const st = mem();
+  const s = match(); s.mode = 'real'; s.phase = 'handOver';
+  s.result = { winner: 0, from: 2, selfDrawn: false, score: { fan: 4 }, deltas: [64, 0, -64, 0] };
+  recordHand(st, s, 0);
+  recordHand(st, structuredClone(s), 0);
+  assert.equal(getStats(st).hands, 1);
+});
+
+test('a structurally broken save loads as null instead of crashing later', () => {
+  const st = mem(), s = match();
+  s.phase = 'claim'; s.claim = null;
+  saveGame(st, s);
+  assert.equal(loadGame(st), null);
 });

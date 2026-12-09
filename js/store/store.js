@@ -1,5 +1,5 @@
 import { DEFAULTS } from '../core/settings.js';
-import { replay } from '../core/game.js';
+import { replay, whoMustAct, legalActions } from '../core/game.js';
 export { DEFAULTS };
 
 const K = { game: 'hkmj.game', settings: 'hkmj.settings', stats: 'hkmj.stats' };
@@ -8,7 +8,8 @@ const read = (st, k) => { try { return JSON.parse(st.getItem(k)); } catch { retu
 export const saveGame = (st, state) => st.setItem(K.game, JSON.stringify(state));
 export function loadGame(st) {
   const s = read(st, K.game);
-  return s && s.version === 1 && Array.isArray(s.players) ? s : null;
+  if (!(s && s.version === 1 && Array.isArray(s.players))) return null;
+  try { whoMustAct(s); legalActions(s, 0); return s; } catch { return null; } // structurally broken save
 }
 export const clearGame = st => st.setItem(K.game, 'null');
 
@@ -19,7 +20,9 @@ export function recordHand(st, state, mistakes = 0) {
   if (state.mode !== 'real' || !state.result) return;
   const r = state.result;
   const list = read(st, K.stats) ?? [];
-  list.push({ date: Date.now(), won: r.winner === 0, fan: r.winner === 0 ? r.score.fan : null, dealtIn: r.from === 0, mistakes });
+  const key = `${state.seed}:${state.handNo}:${state.log.length}`;
+  if (list.some(h => h.key === key)) return; // already recorded (e.g. resumed at the result screen)
+  list.push({ key, date: Date.now(), won: r.winner === 0, fan: r.winner === 0 ? r.score.fan : null, dealtIn: r.from === 0, mistakes });
   st.setItem(K.stats, JSON.stringify(list));
 }
 
