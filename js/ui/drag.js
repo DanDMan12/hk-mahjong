@@ -51,7 +51,15 @@ export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
     if (!src?.parentElement) return;
     const hand = src.parentElement, others = [...hand.children].filter(t => t !== src);
     const at = i < 0 ? home : i;
-    if ([...hand.children].indexOf(src) !== at) hand.insertBefore(src, others[at] ?? null);
+    if ([...hand.children].indexOf(src) === at) return;
+    // slide the tiles that make room: note where they are, move the spot, then animate from old to new
+    const was = others.map(t => t.getBoundingClientRect());
+    hand.insertBefore(src, others[at] ?? null);
+    others.forEach((t, j) => {
+      t.getAnimations().forEach(a => a.cancel());
+      const now = t.getBoundingClientRect(), dx = was[j].left - now.left, dy = was[j].top - now.top;
+      if (dx || dy) t.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+    });
   };
 
   const overTable = e => {
