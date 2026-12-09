@@ -62,5 +62,8 @@
 .page { overflow-x: hidden; }
 .dialog .row.col { flex-direction: column; align-items: stretch; }
 .home ~ .overlay { position: fixed; }
-.t-parts { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+
 .t-warn { color: #ffb169; font-size: .8rem; margin-top: 2px; }
+.t-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.t-tag { color: #ffb169; border: 1px solid #7a4a1e; background: #3a230f; border-radius: 999px; padding: 1px 8px; font-size: .75rem; font-weight: 600; }
+.t-breakdown { margin-top: 6px; font-size: .85rem; } .t-breakdown b { color: var(--gold); }

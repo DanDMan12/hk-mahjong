@@ -95,10 +95,11 @@ export function helpDialog(state, ui = {}) {
   const rows = list.length ? list.map(t => `<li class="${ui.helpShow === t.name ? 'open' : ''}" data-act="helpShow" data-name="${esc(t.name)}">
       <div class="t-head"><b>${esc(t.name)}</b><span class="fan">${t.fan} fan <span class="chev">${ui.helpShow === t.name ? '▴' : '▾'}</span></span></div>
       <div class="t-sub">${t.tilesAway === 0 ? 'Ready to win now!' : `${t.tilesAway} tile${t.tilesAway > 1 ? 's' : ''} away`}</div>
-      <div class="t-parts">${t.parts.map(([n, f]) => `${f} ${esc(n)}`).join(' + ')}</div>
-      ${t.selfDrawOnly ? '<div class="t-warn">Only wins if you draw the winning tile yourself (Self-drawn +1).</div>' : ''}
-      ${t.keepConcealed ? `<div class="t-warn">Don’t claim discards (chow, pung or kong): this drops to ${t.fan - 1} fan.</div>` : ''}
-      ${t.noFlowersNeeded ? `<div class="t-warn">Drawing a flower or season that isn’t yours also drops it to ${t.fan - 1} fan.</div>` : ''}
+      ${t.keepConcealed || t.selfDrawOnly || t.noFlowersNeeded ? `<div class="t-tags">${t.keepConcealed ? '<span class="t-tag">Must stay concealed</span>' : ''}${t.selfDrawOnly ? '<span class="t-tag">Must self-draw</span>' : ''}${t.noFlowersNeeded ? '<span class="t-tag">No other flowers</span>' : ''}</div>` : ''}
+      ${ui.helpShow === t.name ? `<div class="t-breakdown"><b>Fan:</b> ${t.parts.map(([n, f]) => `${f} ${esc(n)}`).join(' + ')} = ${t.fan}
+        ${t.keepConcealed ? `<div class="t-warn">Must stay concealed: don’t claim discards (chow, pung or kong), or this drops to ${t.fan - 1} fan.</div>` : ''}
+        ${t.selfDrawOnly ? '<div class="t-warn">Must self-draw: you only win if you draw the winning tile yourself (Self-drawn +1).</div>' : ''}
+        ${t.noFlowersNeeded ? `<div class="t-warn">No other flowers: drawing a flower or season that isn’t yours drops it to ${t.fan - 1} fan.</div>` : ''}</div>` : ''}
       ${t.need.length ? `<div class="need"><small>Tiles that help:</small> ${tiles(t.need.slice(0, 10), 'xs')}</div>` : ''}
       ${ui.helpShow === t.name ? exampleHtml(state, t.name) : ''}
     </li>`).join('') : '<li>No hand can reach the minimum fan from here. Play safe: discard tiles others have already thrown.</li>';
