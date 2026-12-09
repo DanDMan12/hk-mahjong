@@ -157,3 +157,16 @@ button { font: inherit; color: inherit; }
   .actions .tools { flex-wrap: nowrap; margin-left: 0; width: 100%; overflow-x: auto; scrollbar-width: none; }
   .actions .btn.tool { padding: 6px 7px; font-size: .8rem; flex: 1 0 auto; }
 }
+
+/* Discards: sized from the middle of the table so ~24 per player fit (3 rows of 8 top/bottom,
+   sideways columns left/right). Side players' discards lie sideways, facing them. */
+.center { container-type: size; grid-template-columns: 1fr 1fr; }
+.pool { --pw: min(calc(100cqw / 8.6), calc(100cqh / 17.5), 44px); gap: 1px; }
+.pool .tile { --tw: var(--pw); }
+.pool.p3, .pool.p1 { flex-direction: column; flex-wrap: wrap; justify-content: center; align-content: flex-start; min-height: 0; }
+.pool.p1 { flex-wrap: wrap-reverse; }
+.pool.p3 .tile, .pool.p1 .tile { width: calc(var(--pw) * 82 / 60); height: var(--pw); aspect-ratio: auto; position: relative; }
+.pool.p3 .tile svg, .pool.p1 .tile svg { position: absolute; left: 50%; top: 50%; width: var(--pw); height: calc(var(--pw) * 82 / 60); transform: translate(-50%, -50%) rotate(90deg); }
+.pool.p1 .tile svg { transform: translate(-50%, -50%) rotate(-90deg); }
+/* wide table middle (desktop): fewer rows top/bottom, so size from the height */
+@container (min-aspect-ratio: 1/1) { .pool { --pw: min(calc(100cqh / 12.5), calc(100cqw / 14), 44px); } }
