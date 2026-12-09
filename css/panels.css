@@ -57,3 +57,6 @@
 /* Back button and fan headings stay on screen while you scroll */
 .page-top { position: sticky; top: -16px; z-index: 3; height: calc(2.6rem + 24px); margin: -16px -16px 0; padding: 16px 16px 8px; background: var(--bg); }
 .reference .grp { position: sticky; top: calc(2.6rem + 8px); z-index: 2; }
+/* long tile groups (Nine Gates, Thirteen Orphans) wrap instead of widening the page */
+.ex .meld { flex-wrap: wrap; } .pat > div { min-width: 0; }
+.page { overflow-x: hidden; }
