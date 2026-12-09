@@ -74,11 +74,34 @@ const removeOne = (arr, t) => { const i = arr.indexOf(t); if (i < 0) throw new E
 const same = (a, b) => a.seat === b.seat && a.type === b.type && (a.tile ?? null) === (b.tile ?? null) &&
   JSON.stringify(a.tiles ?? null) === JSON.stringify(b.tiles ?? null);
 
+const noMelds = s => s.players.every(p => !p.melds.length);
+
+function selfWinContext(s, seat) {
+  const p = s.players[seat];
+  const heavenly = seat === s.dealer && !p.discards.length && noMelds(s);
+  const flags = {
+    kongReplacement: !!s.flags.afterKong && !s.flags.kongOnKong, kongOnKong: !!s.flags.kongOnKong,
+    lastTile: !s.wall.length && !s.flags.afterKong, heavenly,
+  };
+  return R.winContext(s, seat, s.drawn ?? p.hand[p.hand.length - 1], { selfDrawn: true, flags });
+}
+
 export function legalActions(s, seat) {
   if (s.phase === 'discard' && seat === s.turn) {
-    return [...new Set(s.players[seat].hand)].map(tile => ({ seat, type: 'discard', tile }));
+    const p = s.players[seat];
+    const acts = [...new Set(p.hand)].map(tile => ({ seat, type: 'discard', tile }));
+    const heavenly = seat === s.dealer && !p.discards.length && noMelds(s);
+    if ((s.drawn || heavenly) && R.canWin(selfWinContext(s, seat), s.settings.minFan)) acts.unshift({ seat, type: 'selfWin' });
+    if (s.dead.length) {
+      for (const t of new Set(p.hand)) {
+        if (p.hand.filter(x => x === t).length === 4) acts.push({ seat, type: 'concealedKong', tile: t });
+        if (p.melds.some(m => m.type === 'pung' && m.tiles[0] === t)) acts.push({ seat, type: 'addKong', tile: t });
+      }
+    }
+    return acts;
   }
   if (s.phase === 'claim' && s.claim.options[seat] && !s.claim.responses[seat]) return s.claim.options[seat];
+  if (s.phase === 'handOver' && seat === 0) return [{ seat, type: 'nextHand' }];
   return [];
 }
 
@@ -93,7 +116,8 @@ export function apply(state, action) {
   if (!legalActions(state, action.seat).some(a => same(a, action))) throw new Error('illegal action: ' + JSON.stringify(action));
   const s = structuredClone(state);
   s.log.push(action);
-  ({ discard: doDiscard }[action.type])(s, action);
+  const fn = { discard: doDiscard, selfWin: doSelfWin, concealedKong: doConcealedKong, addKong: doAddKong, nextHand: doNextHand }[action.type] ?? doClaim;
+  fn(s, action);
   return s;
 }
 
@@ -112,4 +136,99 @@ function doDiscard(s, { seat, tile }) {
   }
   if (Object.keys(options).length) { s.phase = 'claim'; s.claim = { options, responses: {} }; return; }
   draw(s, (seat + 1) % 4);
+}
+
+function doClaim(s, action) {
+  s.claim.responses[action.seat] = action;
+  if (whoMustAct(s).length) return;
+  const { responses, rob } = s.claim;
+  const from = s.lastDiscard.seat, tile = s.lastDiscard.tile;
+  const resp = Object.values(responses);
+  const wins = resp.filter(a => a.type === 'win').sort((a, b) => (a.seat - from + 4) % 4 - (b.seat - from + 4) % 4);
+  s.claim = null;
+  if (wins.length) {
+    const w = wins[0].seat;
+    const dealerP = s.players[s.dealer];
+    const flags = {
+      robbedKong: !!rob, lastTile: !s.wall.length,
+      earthly: from === s.dealer && dealerP.discards.length === 1 && !s.players[w].discards.length && noMelds(s),
+    };
+    const ctx = R.winContext(s, w, tile, { flags });
+    if (rob) removeOne(s.players[from].hand, tile); else s.players[from].discards.pop();
+    s.players[w].hand.push(tile);
+    return finishWin(s, w, from, ctx);
+  }
+  if (rob) return completeAddKong(s, from, tile);
+  const take = resp.find(a => a.type === 'kong' || a.type === 'pung') ?? resp.find(a => a.type === 'chow');
+  if (!take) return draw(s, (from + 1) % 4);
+  const p = s.players[take.seat];
+  s.players[from].discards.pop();
+  const own = take.type === 'chow' ? take.tiles : Array(take.type === 'kong' ? 3 : 2).fill(tile);
+  own.forEach(t => removeOne(p.hand, t));
+  const tiles = take.type === 'chow' ? [...take.tiles, tile].sort() : [...own, tile];
+  p.melds.push({ type: take.type, tiles, concealed: false, from });
+  Object.assign(s, { turn: take.seat, phase: 'discard', drawn: null, flags: {} });
+  if (take.type === 'kong') { s.flags.afterKong = true; replacement(s, take.seat); }
+}
+
+function doSelfWin(s, { seat }) {
+  finishWin(s, seat, null, selfWinContext(s, seat));
+}
+
+function finishWin(s, winner, from, ctx) {
+  const score = R.scoreHand(ctx);
+  const selfDrawn = from === null;
+  const exposed = s.players[winner].melds.filter(m => !m.concealed);
+  const liable = selfDrawn && exposed.length === 4 && exposed[3].from !== null ? exposed[3].from : null;
+  const deltas = R.payout({ winner, from, selfDrawn, fan: score.fan, discardRule: s.settings.discardRule, liable });
+  s.players.forEach((p, i) => { p.score += deltas[i]; });
+  Object.assign(s, { phase: 'handOver', claim: null, result: { winner, from, selfDrawn, liable, score, deltas } });
+}
+
+function doConcealedKong(s, { seat, tile }) {
+  const p = s.players[seat];
+  for (let i = 0; i < 4; i++) removeOne(p.hand, tile);
+  p.melds.push({ type: 'kong', tiles: [tile, tile, tile, tile], concealed: true, from: null });
+  kongReplacement(s, seat);
+}
+
+function kongReplacement(s, seat) {
+  const again = !!s.flags.afterKong;
+  s.flags = { afterKong: true, kongOnKong: again };
+  replacement(s, seat);
+}
+
+function doAddKong(s, { seat, tile }) {
+  s.lastDiscard = { seat, tile };
+  s.flags = { ...s.flags, robbable: true };
+  const options = {};
+  for (let k = 1; k < 4; k++) {
+    const o = (seat + k) % 4;
+    const acts = R.claimsFor(s, o, tile);
+    if (acts.length) options[o] = acts;
+  }
+  delete s.flags.robbable;
+  if (Object.keys(options).length) { s.phase = 'claim'; s.claim = { options, responses: {}, rob: true }; return; }
+  completeAddKong(s, seat, tile);
+}
+
+function completeAddKong(s, seat, tile) {
+  const p = s.players[seat];
+  removeOne(p.hand, tile);
+  const m = p.melds.find(m => m.type === 'pung' && m.tiles[0] === tile);
+  m.type = 'kong'; m.tiles.push(tile);
+  s.turn = seat; s.phase = 'discard';
+  kongReplacement(s, seat);
+}
+
+function doNextHand(s) {
+  const { winner } = s.result;
+  if (winner !== null && winner !== s.dealer) {
+    s.dealer = (s.dealer + 1) % 4;
+    if (s.dealer === s.firstDealer) s.prevailing++;
+  }
+  if (s.prevailing > (s.settings.matchLength === 'full' ? 3 : 0)) { s.phase = 'matchOver'; return; }
+  s.players.forEach((p, i) => { p.wind = (i - s.dealer + 4) % 4; });
+  s.handNo++;
+  startHand(s);
 }
