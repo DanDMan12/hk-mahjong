@@ -78,8 +78,8 @@ function afterChangeOnce() {
 }
 
 function render() {
-  if (ui.screen === 'home' || !state) { app.innerHTML = panels.homeScreen(!!loadGame(store) && loadGame(store).phase !== 'matchOver', settings); return; }
-  if (ui.screen !== 'game') { app.innerHTML = panels.screen(ui.screen, { state, settings, ui }); return; }
+  if (ui.screen !== 'home' && ui.screen !== 'game') { app.innerHTML = panels.screen(ui.screen, { state, settings, ui }); return; }
+  if (ui.screen === 'home' || !state) { const saved = loadGame(store); app.innerHTML = panels.homeScreen(!!saved && saved.phase !== 'matchOver', settings); return; }
   let dialogHtml = '';
   if (ui.dialog === 'dice') dialogHtml = diceDialog(state);
   else if (ui.review) dialogHtml = panels.reviewDialog(ui.review);

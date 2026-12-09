@@ -9,7 +9,7 @@ export const WIND_EN = 'ESWN';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export const tile = (k, cls = '', attrs = '') =>
-  `<div class="tile ${cls}" data-kind="${k}" ${attrs}>${tileSvg(k)}</div>`;
+  `<div class="tile ${cls}" data-kind="${k}" title="${tileName(k).en} ${tileName(k).zh}" ${attrs}>${tileSvg(k)}</div>`;
 const back = (cls = '') => `<div class="tile back ${cls}">${tileBackSvg()}</div>`;
 export const tiles = (list, cls = '') => list.map(k => tile(k, cls)).join('');
 

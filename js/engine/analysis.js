@@ -107,7 +107,8 @@ export function targets(state, seat) {
   const seen = new Set();
   return list.filter(t => !seen.has(t.c.name) && seen.add(t.c.name)).slice(0, 6).map(t => {
     const need = t.c.orphans ? [] : usefulTiles(t.cc, t.mc, vis, { allowed: t.c.allowed, shape: t.c.shape }).map(u => u.tile);
-    for (const v of t.c.require ?? []) if (!need.includes(v) && counts[idx(v)] < 3) need.push(v);
+    const req = (t.c.require ?? []).filter(v => counts[idx(v)] < 3);
+    need.splice(0, need.length, ...req, ...need.filter(k => !req.includes(k)));
     return { id: t.c.id, name: t.c.name, fan: t.fan, tilesAway: t.tilesAway, selfDrawOnly: t.selfDrawOnly, need };
   });
 }

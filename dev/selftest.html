@@ -1,0 +1,69 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;font:14px monospace;background:#fff;color:#000}iframe{width:390px;height:844px;border:0;float:left}#log{padding:8px;white-space:pre-wrap;float:left;width:400px}</style></head>
+<body><iframe id="f"></iframe><div id="log"></div>
+<script>
+const log = m => { document.getElementById('log').textContent += m + '\n'; };
+const f = document.getElementById('f');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = fn(); if (v) return v; await sleep(100); } throw new Error('timeout'); };
+const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
+(async () => {
+  localStorage.clear();
+  f.src = '../index.html';
+  await new Promise(r => f.onload = r);
+  const D = () => f.contentDocument, W = () => f.contentWindow;
+  const click = sel => { const el = typeof sel === 'string' ? D().querySelector(sel) : sel; if (!el) throw new Error('missing ' + sel); el.click(); };
+  W().onerror = e => log('ERROR ' + e);
+  try {
+    click('[data-act=new][data-mode=practice]');
+    ok(D().querySelector('.dice-dialog'), 'dice dialog shown');
+    click('[data-act=closeDialog]');
+    await until(() => D().querySelector('.status')?.textContent.includes('Your turn') || D().querySelector('.status')?.textContent.startsWith('Claim'));
+    // answer claims by passing until it's our discard turn
+    for (let i = 0; i < 30 && !D().querySelector('.status').textContent.includes('Your turn'); i++) {
+      const pass = D().querySelector('.btn.act.pass'); if (pass) pass.click();
+      await sleep(800);
+    }
+    ok(D().querySelector('.status').textContent.includes('Your turn'), 'reached my discard turn');
+    const before = JSON.parse(W().localStorage.getItem('hkmj.game')).players[0].discards.length;
+    click('[data-act=help]');
+    ok(D().querySelector('.dialog.help .targets li'), 'help lists targets');
+    click('[data-act=closeHelp]');
+    const t = D().querySelector('.hand-tile.drawn') ?? D().querySelector('.hand-tile');
+    click(t); click(D().querySelector(`.hand-tile[data-kind=${t.dataset.kind}]${t.classList.contains('drawn') ? '.drawn' : ''}`));
+    if (D().querySelector('.dialog.coach')) { log('coach warned: ' + D().querySelector('.dialog.coach .reason').textContent); click('[data-act=coachGo]'); }
+    const after = JSON.parse(W().localStorage.getItem('hkmj.game')).players[0].discards.length;
+    ok(after === before + 1 || JSON.parse(W().localStorage.getItem('hkmj.game')).log.some(a => a.seat === 0 && a.type === 'discard'), 'tap-tap discards a tile');
+    await sleep(300);
+    click('[data-act=undo]');
+    const g = JSON.parse(W().localStorage.getItem('hkmj.game'));
+    ok(!g.log.some(a => a.seat === 0 && a.type === 'discard') , 'undo removed my discard');
+    click('[data-act=toggleOpen]');
+    ok(D().querySelector('.opp.top .opp-hand .tile:not(.back)'), 'open hands shows bot tiles');
+    click('[data-act=toggle][data-key=danger]');
+    ok(D().querySelector('.hand-tile.has-danger'), 'danger meter tints tiles');
+    click('[data-act=home]');
+    ok(D().querySelector('[data-act=resume]'), 'home offers resume');
+    click('[data-act=screen][data-screen=reference]');
+    ok(D().querySelectorAll('.pat').length > 20, 'scoring reference lists patterns');
+    click('[data-act=home]');
+    click('[data-act=resume]');
+    ok(D().querySelector('.hand'), 'resume returns to game');
+    // let bots + me (always first legal) play to the end of the hand
+    for (let i = 0; i < 400 && !D().querySelector('.dialog.result'); i++) {
+      const st = D().querySelector('.status')?.textContent ?? '';
+      if (D().querySelector('.dialog.coach')) click('[data-act=coachGo]');
+      else if (st.includes('Your turn')) { const h = D().querySelector('.hand-tile'); click(h); click(D().querySelector('.hand-tile.selected')); }
+      else if (st.startsWith('Claim')) click('.btn.act.pass');
+      await sleep(250);
+    }
+    ok(D().querySelector('.dialog.result'), 'hand reaches the result dialog');
+    click('[data-act=review]');
+    ok(D().querySelector('.dialog.review'), 'review opens');
+    click('[data-act=revClose]');
+    click('[data-act=nextHand]');
+    await sleep(500);
+    ok(D().querySelector('.hand-no').textContent.includes('Hand 2'), 'next hand starts');
+  } catch (e) { log('ERROR ' + e.message); }
+  log('DONE');
+})();
+</script></body></html>
