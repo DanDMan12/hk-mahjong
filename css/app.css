@@ -125,10 +125,23 @@ button { font: inherit; color: inherit; }
 
 /* drag to discard */
 .hand-tile { touch-action: none; }
-.hand-tile.drag-src { opacity: .25; }
+.hand-tile.drag-src { display: none; }
 .drag-ghost { position: fixed; z-index: 40; pointer-events: none; margin: 0; transition: filter .15s;
   filter: drop-shadow(0 10px 14px rgba(0,0,0,.5)); will-change: transform; }
 .drag-ghost.over-table { filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(45,212,191,.8)); }
-.hand-tile.ins-before { box-shadow: -5px 0 0 -1px #2dd4bf; }
-.hand-tile.ins-after { box-shadow: 5px 0 0 -1px #2dd4bf; }
+.hand.dragging .hand-tile { transition: transform .12s, margin .15s ease-out; }
+.hand-tile.ins-before { margin-left: calc(var(--tw) + 8px); }
+.hand-tile.ins-after { margin-right: calc(var(--tw) + 8px); }
 .btn.tool.sort { margin-left: 8px; padding: 4px 10px; font-size: .85rem; }
+
+/* claim buttons in the middle of the table */
+.claim-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; max-width: 96%;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px;
+  background: rgba(6, 30, 22, .88); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.claim-q { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.claim-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.claim-btns .btn.act { font-size: 1.05rem; padding: 10px 16px; }
+@media (min-width: 900px) and (min-height: 700px) { .claim-btns .btn.act { font-size: 1.25rem; padding: 12px 22px; } }
+.claim-bar { width: max-content; max-width: 88vw; }
+.me-head h2, .btn.tool.sort { white-space: nowrap; }
+.me-head .status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }

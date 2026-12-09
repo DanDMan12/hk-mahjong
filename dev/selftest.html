@@ -16,13 +16,15 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
   W().onunhandledrejection = e => log('FAIL unhandled: ' + (e.reason?.message ?? e.reason));
   try {
     W().Math.random = () => 0.123456; // fixed deal so the run is repeatable
+    { const st = D().createElement('style'); st.textContent = '*{transition:none!important}'; D().head.append(st); } // headless doesn't tick transitions
     click('[data-act=new][data-mode=practice]');
     ok(D().querySelector('.dice-dialog'), 'dice dialog shown');
     click('[data-act=closeDialog]');
     await until(() => D().querySelector('.status')?.textContent.includes('Your turn') || D().querySelector('.status')?.textContent.startsWith('Claim'));
     // answer claims by passing until it's our discard turn
+    let sawClaim = false, claimInMiddle = true;
     for (let i = 0; i < 30 && !D().querySelector('.status').textContent.includes('Your turn'); i++) {
-      const pass = D().querySelector('.btn.act.pass'); if (pass) pass.click();
+      const pass = D().querySelector('.btn.act.pass'); if (pass) { sawClaim = true; claimInMiddle &&= !!pass.closest('.felt'); pass.click(); }
       await sleep(800);
     }
     ok(D().querySelector('.status').textContent.includes('Your turn'), 'reached my discard turn');
@@ -34,6 +36,7 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
       P('pointerdown', r.x + r.width / 2, r.y + r.height / 2, h);
       for (let i = 1; i <= 6; i++) { P('pointermove', r.x + r.width / 2, r.y + r.height / 2 - i * (r.y + r.height / 2 - felt.y - felt.height / 2) / 6, D()); await sleep(20); }
       ok(D().querySelector('.drag-ghost'), 'dragging shows a floating tile');
+      ok(h.getBoundingClientRect().width === 0, 'dragged tile leaves the hand while dragging');
       P('pointerup', felt.x + felt.width / 2, felt.y + felt.height / 2, D());
       await sleep(600);
       if (D().querySelector('.dialog.coach')) click('[data-act=coachGo]');
@@ -46,14 +49,18 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
     { const n0 = JSON.parse(W().localStorage.getItem('hkmj.game')).log.length;
       const h = D().querySelector('.hand-tile'), r = h.getBoundingClientRect();
       const P = (type, x, y, el) => el.dispatchEvent(new (W().PointerEvent)(type, { clientX: x, clientY: y, bubbles: true, pointerId: 8, pointerType: 'mouse', isPrimary: true, button: 0 }));
-      P('pointerdown', r.x + 10, r.y + 10, h); P('pointermove', r.x + 40, r.y + 12, D()); P('pointermove', r.x + 60, r.y + 14, D()); P('pointerup', r.x + 60, r.y + 14, D());
+      P('pointerdown', r.x + 10, r.y + 10, h); P('pointermove', r.x + 40, r.y + 12, D()); P('pointermove', r.x + 12, r.y + 14, D()); P('pointerup', r.x + 12, r.y + 14, D());
       await sleep(500);
-      ok(JSON.parse(W().localStorage.getItem('hkmj.game')).log.length === n0 && !D().querySelector('.dialog.coach'), 'dropping back on the hand cancels'); }
+      ok(JSON.parse(W().localStorage.getItem('hkmj.game')).log.length === n0 && !D().querySelector('.dialog.coach') && D().querySelector('.hand-tile') === D().querySelector('.hand').firstElementChild && D().querySelector('.hand-tile').dataset.kind === h.dataset.kind, 'dropping back in the same slot cancels'); }
     // rearrange: drag the first tile past the last one, then Sort puts it back
     { const kinds = () => [...D().querySelectorAll('.hand-tile')].map(t => t.dataset.kind);
       const k0 = kinds(), ts = D().querySelectorAll('.hand-tile'), a = ts[0].getBoundingClientRect(), z = ts[ts.length - 1].getBoundingClientRect();
       const P = (type, x, y, el) => el.dispatchEvent(new (W().PointerEvent)(type, { clientX: x, clientY: y, bubbles: true, pointerId: 9, pointerType: 'mouse', isPrimary: true, button: 0 }));
       P('pointerdown', a.x + 5, a.y + 5, ts[0]);
+      P('pointermove', a.x + 5, a.y + 30, D()); P('pointermove', ts[3].getBoundingClientRect().x + 2, ts[3].getBoundingClientRect().y + 5, D());
+      await sleep(250);
+      { const g = [...D().querySelectorAll('.hand-tile')].find(t => t.classList.contains('ins-before'));
+        ok(g && parseFloat(getComputedStyle(g).marginLeft) > g.getBoundingClientRect().width * 0.8, 'a slot opens where the tile will land'); }
       for (let i = 1; i <= 5; i++) { P('pointermove', a.x + 5 + (z.right - 2 - a.x - 5) * i / 5, a.y + 5 + (z.y + z.height / 2 - a.y - 5) * i / 5, D()); await sleep(20); }
       P('pointerup', z.right - 2, z.y + z.height / 2, D());
       await sleep(400);
@@ -90,7 +97,7 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
     click('[data-act=toggleOpen]');
     ok(D().querySelector('.opp.top .opp-hand .tile:not(.back)'), 'open hands shows bot tiles');
     for (let i = 0; i < 40 && !D().querySelector('.status').textContent.includes('Your turn'); i++) {
-      const pass = D().querySelector('.btn.act.pass'); if (pass) pass.click(); await sleep(500);
+      const pass = D().querySelector('.btn.act.pass'); if (pass) { sawClaim = true; claimInMiddle &&= !!pass.closest('.felt'); pass.click(); } await sleep(500);
     }
     click('[data-act=toggle][data-key=danger]');
     ok(D().querySelector('.hand-tile.has-danger'), 'danger meter tints tiles');
@@ -106,10 +113,11 @@ const ok = (c, m) => log((c ? 'PASS ' : 'FAIL ') + m);
       const st = D().querySelector('.status')?.textContent ?? '';
       if (D().querySelector('.dialog.coach')) click('[data-act=coachGo]');
       else if (st.includes('Your turn')) { const h = D().querySelector('.hand-tile'); click(h); click(D().querySelector('.hand-tile.selected')); }
-      else if (st.startsWith('Claim')) click('.btn.act.pass');
+      else if (st.startsWith('Claim')) { const pass = D().querySelector('.btn.act.pass'); sawClaim = true; claimInMiddle &&= !!pass.closest('.felt'); pass.click(); }
       await sleep(250);
     }
     ok(D().querySelector('.dialog.result'), 'hand reaches the result dialog');
+    ok(sawClaim && claimInMiddle, 'claim buttons sit in the middle of the table');
     click('[data-act=review]');
     ok(D().querySelector('.dialog.review'), 'review opens');
     click('[data-act=revClose]');

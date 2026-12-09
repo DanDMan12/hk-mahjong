@@ -94,6 +94,14 @@ function actionButtons(s) {
   }).join('');
 }
 
+// Win / chow / pung / kong / pass, shown in the middle of the table.
+function claimBar(s) {
+  const btns = actionButtons(s);
+  if (!btns) return '';
+  const q = s.phase === 'claim' ? `<div class="claim-q">${tile(s.lastDiscard.tile, 'sm')} ${statusText(s)}</div>` : '';
+  return `<div class="claim-bar">${q}<div class="claim-btns">${btns}</div></div>`;
+}
+
 export function renderGame(s, ui) {
   const remain = s.wall.length;
   const me = s.players[0];
@@ -106,13 +114,14 @@ export function renderGame(s, ui) {
   <div class="table"><div class="felt">
     ${opponent(s, 2, 'top', ui)}${opponent(s, 3, 'left', ui)}${opponent(s, 1, 'right', ui)}
     <div class="center">${pool(s, 2)}${pool(s, 3)}${pool(s, 1)}${pool(s, 0)}
-      <div class="hand-no">Hand ${s.handNo + 1} · ${s.mode === 'real' ? 'Real' : 'Practice'}</div></div>
+      <div class="hand-no">Hand ${s.handNo + 1} · ${s.mode === 'real' ? 'Real' : 'Practice'}</div>
+      ${claimBar(s)}</div>
   </div></div>
   <section class="me">
     <div class="me-head">${seatLabel(s, 0)}<h2>Your hand</h2><button class="btn tool sort" data-act="sortHand" title="Sort your hand">⇅ Sort</button><span class="status">${statusText(s)}</span></div>
     ${me.melds.length || me.bonus.length ? `<div class="me-sets">${meldsHtml(me.melds)}${tiles(me.bonus, 'sm bonus')}</div>` : ''}
     <div class="hand">${handTray(s, ui)}</div>
-    <div class="actions">${actionButtons(s)}${ui.toolbar ?? ''}</div>
+    <div class="actions">${ui.toolbar ?? ''}</div>
   </section>
   ${ui.dialogHtml ?? ''}
 </div>`;

@@ -148,6 +148,12 @@ if (qs.get('dev')) {
     }
     if (state.phase === 'handOver' && k <= 0) break;
   }
+  // &claim=1: keep playing until I'm offered a claim
+  for (let i = 0; qs.get('claim') && i < 2000 && state.phase !== 'handOver' && state.phase !== 'matchOver'; i++) {
+    if (state.phase === 'claim' && whoMustAct(state).includes(0) && legalActions(state, 0).length > 1) break;
+    const seat = whoMustAct(state)[0]; const pl = state.players[seat]; const bot = pl.bot; pl.bot = bot ?? 'normal';
+    const c = chooseAction(state, seat, r); r = c.rng; pl.bot = bot; state = apply(state, c.action);
+  }
   if (qs.get('help')) ui.help = true;
   if (qs.get('review') && state.phase === 'handOver') ui.review = panels.buildReview(state);
   render();

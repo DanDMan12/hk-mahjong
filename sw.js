@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE when any app file changes so phones pick up the update.
-const CACHE = 'hkmj-v5';
+const CACHE = 'hkmj-v6';
 const FILES = [
   "./",
   "./css/app.css",

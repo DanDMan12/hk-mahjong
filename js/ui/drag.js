@@ -20,6 +20,7 @@ export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
       dragged = true;
       src = start.t;
       src.classList.add('drag-src');
+      src.parentElement.classList.add('dragging');
       ghost = src.cloneNode(true);
       ghost.classList.remove('selected', 'drag-src', 'has-danger');
       ghost.classList.add('drag-ghost');
@@ -58,6 +59,7 @@ export function installDrag(root, { canDrag, canDiscard, onDrop, onReorder }) {
     const from = g.style.transform;
     const to = insertAt(e);
     markInsert(-1);
+    src?.parentElement?.classList.remove('dragging');
     if (overTable(e) && canDiscard()) {
       // fly into the discard pile, then discard
       const pool = root.querySelector('.pool.p0')?.getBoundingClientRect();
