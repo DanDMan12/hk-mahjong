@@ -38,8 +38,7 @@ button { font: inherit; color: inherit; }
 .opp.left, .opp.right { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 0; }
 .opp-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; }
 .opp.left .opp-hand, .opp.right .opp-hand { flex-direction: column; flex-wrap: nowrap; }
-.opp.left .tile.back, .opp.right .tile.back { --tw: 22px; height: 12px; overflow: hidden; border-radius: 3px; }
-.opp.left .tile.back svg, .opp.right .tile.back svg { height: 30px; }
+.tile.back.side { --tw: 26px; aspect-ratio: 82 / 60; }
 .opp-sets { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
 .opp.left .opp-sets, .opp.right .opp-sets { flex-direction: column; align-items: center; gap: 2px; }
 .opp.left .opp-sets .tile, .opp.right .opp-sets .tile { --tw: 14px; }
@@ -103,11 +102,18 @@ button { font: inherit; color: inherit; }
   .felt { grid-template-columns: 170px 1fr 170px; gap: 10px; padding: 10px; }
   .opp.left .seat-label, .opp.right .seat-label { writing-mode: horizontal-tb; padding: 4px 10px; }
   .opp.left .opp-hand, .opp.right .opp-hand { gap: 1px; }
-  .opp.left .opp-sets, .opp.right .opp-sets { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .opp.left, .opp.right { display: grid; grid-template-rows: auto 1fr; gap: 6px; align-content: start; justify-items: center; }
+  .opp.left { grid-template-columns: auto 1fr; } .opp.right { grid-template-columns: 1fr auto; }
+  .opp.left .seat-label, .opp.right .seat-label { grid-column: 1 / 3; }
+  .opp.left .opp-sets, .opp.right .opp-sets { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .opp.right .opp-sets { grid-column: 1; grid-row: 2; align-items: flex-end; } .opp.right .opp-hand { grid-column: 2; grid-row: 2; }
+  .opp.left .opp-sets .meld, .opp.right .opp-sets .meld { flex-direction: row; }
   .tile.xs { --tw: 34px; } .tile.sm { --tw: 40px; }
   .opp.top .tile.back { --tw: 38px; }
-  .opp.left .tile.back, .opp.right .tile.back { --tw: 44px; height: 20px; }
-  .opp.left .tile.back svg, .opp.right .tile.back svg { height: 60px; }
+  .opp.top { grid-column: 2; }
+  .opp.left, .opp.right { grid-row: 1 / 3; container-type: size; min-height: 0; }
+  /* 13 sideways backs + label must fit the column height */
+  .tile.back.side { --tw: min(46px, calc((100cqh - 50px) / 14.5 * 1.37)); }
   .opp.left .opp-sets .tile, .opp.right .opp-sets .tile { --tw: 26px; }
   .seat-label { font-size: .95rem; padding: 4px 12px; }
   .pool { gap: 3px; }

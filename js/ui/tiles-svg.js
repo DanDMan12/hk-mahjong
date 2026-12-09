@@ -110,3 +110,7 @@ export function tileEl(kind, { cls = '' } = {}) {
   el.innerHTML = tileSvg(kind);
   return el;
 }
+
+// Tile back lying sideways (for the left/right opponents).
+export const tileBackSideSvg = () =>
+  `<svg viewBox="0 0 82 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="0.5" y="0.5" width="81" height="59" rx="7" fill="#d9d2b6"/><rect x="0.5" y="0.5" width="81" height="54" rx="7" fill="#f5f1e1" stroke="#d6ccad"/></svg>`;

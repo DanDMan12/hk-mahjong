@@ -1,4 +1,4 @@
-import { tileSvg, tileBackSvg } from './tiles-svg.js';
+import { tileSvg, tileBackSvg, tileBackSideSvg } from './tiles-svg.js';
 import { sortTiles, tileName } from '../core/tiles.js';
 import { legalActions, whoMustAct } from '../core/game.js';
 import { hk } from '../rules/hk/index.js';
@@ -27,7 +27,9 @@ function seatLabel(s, i) {
 function opponent(s, i, pos, ui) {
   const p = s.players[i];
   const open = ui.openHands && s.mode === 'practice';
-  const hand = open ? tiles(sortTiles(p.hand), 'xs') : p.hand.map(() => back('xs')).join('');
+  const side = pos !== 'top';
+  const hand = open ? tiles(sortTiles(p.hand), 'xs')
+    : p.hand.map(() => (side ? `<div class="tile back side">${tileBackSideSvg()}</div>` : back('xs'))).join('');
   return `<div class="opp ${pos}">${seatLabel(s, i)}<div class="opp-hand">${hand}</div>` +
     `<div class="opp-sets">${meldsHtml(p.melds, 'xs')}${tiles(p.bonus, 'xs bonus')}</div></div>`;
 }
