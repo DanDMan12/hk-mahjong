@@ -62,3 +62,5 @@
 .page { overflow-x: hidden; }
 .dialog .row.col { flex-direction: column; align-items: stretch; }
 .home ~ .overlay { position: fixed; }
+.t-parts { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.t-warn { color: #ffb169; font-size: .8rem; margin-top: 2px; }

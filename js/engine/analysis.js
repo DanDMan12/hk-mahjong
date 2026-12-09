@@ -22,7 +22,7 @@ function candidates(p, wind, prevailing) {
   for (const v of values) out.push({ id: 'valuePung', name: `Pung of ${tileName(v).en}s`, fan: 0, require: [v] });
   out.push({ id: 'greatDragons', name: 'Great Three Dragons', fan: 8, require: DRAGONS });
   if (!p.melds.length) out.push({ id: 'thirteenOrphans', name: 'Thirteen Orphans', fan: 13, orphans: true });
-  out.push({ id: 'basic', name: 'Any winning hand', fan: 0 });
+  out.push({ id: 'basic', name: 'No pattern (any 4 sets + pair)', fan: 0 });
   return out;
 }
 
@@ -30,23 +30,26 @@ const meldFits = (m, c) =>
   (!c.allowed || m.tiles.every(t => c.allowed.has(t))) &&
   !(c.shape === 'pungs' && m.type === 'chow') && !(c.shape === 'chows' && m.type !== 'chow');
 
-function valueFan(kinds, wind, prevailing) {
-  let f = 0;
+// Fan parts as [label, fan] pairs, so Help can show where the total comes from.
+function valueParts(kinds, wind, prevailing) {
+  const out = [];
   for (const k of kinds) {
-    if (DRAGONS.includes(k)) f++;
-    if (k === WINDS[wind]) f++;
-    if (k === WINDS[prevailing]) f++;
+    const n = tileName(k).en;
+    if (DRAGONS.includes(k)) out.push([`Pung of ${n}s`, 1]);
+    if (k === WINDS[wind]) out.push([`Pung of ${n}s (your wind)`, 1]);
+    if (k === WINDS[prevailing]) out.push([`Pung of ${n}s (prevailing wind)`, 1]);
   }
-  return f;
+  return out;
 }
 
-function bonusFan(bonus, wind) {
-  if (!bonus.length) return 1;
-  let f = 0;
-  const flowers = ['f1', 'f2', 'f3', 'f4'], seasons = ['f5', 'f6', 'f7', 'f8'];
-  f += flowers.every(x => bonus.includes(x)) ? 2 : bonus.includes('f' + (wind + 1)) ? 1 : 0;
-  f += seasons.every(x => bonus.includes(x)) ? 2 : bonus.includes('f' + (wind + 5)) ? 1 : 0;
-  return f;
+function bonusParts(bonus, wind) {
+  if (!bonus.length) return [['No Flowers', 1]];
+  const out = [], flowers = ['f1', 'f2', 'f3', 'f4'], seasons = ['f5', 'f6', 'f7', 'f8'];
+  if (flowers.every(x => bonus.includes(x))) out.push(['All four flowers', 2]);
+  else if (bonus.includes('f' + (wind + 1))) out.push(['Your own flower', 1]);
+  if (seasons.every(x => bonus.includes(x))) out.push(['All four seasons', 2]);
+  else if (bonus.includes('f' + (wind + 5))) out.push(['Your own season', 1]);
+  return out;
 }
 
 function visibleCounts(state, seat) {
@@ -76,10 +79,14 @@ function evalCandidate(c, counts, p, wind, prevailing, cap) {
   } else sh = shanten(cc, mc, { allowed: c.allowed, shape: c.shape });
   // fan you'd score: pattern + value pungs (held or required) + bonus + concealed
   const held = HONORS.filter(k => counts[idx(k)] >= 3);
-  const vf = valueFan([...new Set([...pungKinds, ...held, ...(c.require ?? [])])].filter(k => !c.allowed || c.allowed.has(k)), wind, prevailing);
-  const concealed = p.melds.every(m => m.concealed) ? 1 : 0;
-  const fan = Math.min(cap, c.fan + vf + bonusFan(p.bonus, wind) + concealed);
-  return { sh, away, mc, cc, fan };
+  const parts = [
+    ...(c.fan ? [[c.name.replace(/ \(.*\)$/, ''), c.fan]] : []),
+    ...valueParts([...new Set([...pungKinds, ...held, ...(c.require ?? [])])].filter(k => !c.allowed || c.allowed.has(k)), wind, prevailing),
+    ...bonusParts(p.bonus, wind),
+    ...(p.melds.every(m => m.concealed) ? [['Concealed', 1]] : []),
+  ];
+  const fan = Math.min(cap, parts.reduce((a, x) => a + x[1], 0));
+  return { sh, away, mc, cc, fan, parts };
 }
 
 function allTargets(state, seat, counts) {
@@ -91,7 +98,8 @@ function allTargets(state, seat, counts) {
     // A win by self-draw adds 1 fan; such routes are real but slower (flagged + penalised in ranking).
     const selfDrawOnly = e.fan < state.settings.minFan;
     if (selfDrawOnly && Math.min(state.settings.cap, e.fan + 1) < state.settings.minFan) continue;
-    out.push({ c, ...e, fan: selfDrawOnly ? e.fan + 1 : e.fan, selfDrawOnly, tilesAway: Math.max(0, e.sh + 1 + e.away) });
+    const parts = selfDrawOnly ? [...e.parts, ['Self-drawn', 1]] : e.parts;
+    out.push({ c, ...e, parts, fan: selfDrawOnly ? e.fan + 1 : e.fan, selfDrawOnly, tilesAway: Math.max(0, e.sh + 1 + e.away) });
   }
   return out;
 }
@@ -109,7 +117,11 @@ export function targets(state, seat) {
     const need = t.c.orphans ? [] : usefulTiles(t.cc, t.mc, vis, { allowed: t.c.allowed, shape: t.c.shape }).map(u => u.tile);
     const req = (t.c.require ?? []).filter(v => counts[idx(v)] < 3);
     need.splice(0, need.length, ...req, ...need.filter(k => !req.includes(k)));
-    return { id: t.c.id, name: t.c.name, fan: t.fan, tilesAway: t.tilesAway, selfDrawOnly: t.selfDrawOnly, need };
+    // fragile: the minimum only holds while you stay concealed / flowerless
+    const min = state.settings.minFan, cap = state.settings.cap, has = n => t.parts.some(x => x[0] === n);
+    const tight = t.fan - 1 < min && t.fan < cap;
+    return { id: t.c.id, name: t.c.name, fan: t.fan, tilesAway: t.tilesAway, selfDrawOnly: t.selfDrawOnly, need, parts: t.parts,
+      keepConcealed: tight && has('Concealed'), noFlowersNeeded: tight && has('No Flowers') };
   });
 }
 

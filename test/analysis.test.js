@@ -57,3 +57,12 @@ test('example hand keeps your tiles and marks the ones you still need', async ()
     assert.ok(e && e.flat().length >= 14, t.name);
   }
 });
+
+test('help shows where the fan come from and warns when the minimum is fragile', () => {
+  // all-chow hand, no flowers, concealed: 1 Common Hand + 1 No Flowers + 1 Concealed = 3
+  const s = at(['m1','m2','m3','m4','m5','m6','p2','p3','p4','s6','s7','s8','p9'], { bonus: [] });
+  const t = targets(s, 0).find(x => x.id === 'commonHand');
+  assert.deepEqual(t.parts, [['Common Hand', 1], ['No Flowers', 1], ['Concealed', 1]]);
+  assert.equal(t.fan, 3);
+  assert.ok(t.keepConcealed && t.noFlowersNeeded && !t.selfDrawOnly);
+});
