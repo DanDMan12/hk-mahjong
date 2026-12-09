@@ -96,3 +96,23 @@ button { font: inherit; color: inherit; }
 .pay { margin-top: 8px; } .pay small { color: var(--muted); width: 60px; text-align: right; }
 .pay li span { flex: 1; } .up { color: #3ccf8e; } .down { color: #ff7a59; }
 .base { font-size: .85rem; }
+
+/* Wide screens (desktop/tablet landscape): use the space, bigger tiles everywhere. */
+@media (min-width: 900px) and (min-height: 700px) {
+  #app { max-width: min(1400px, 96vw); }
+  .felt { grid-template-columns: 170px 1fr 170px; gap: 10px; padding: 10px; }
+  .opp.left .seat-label, .opp.right .seat-label { writing-mode: horizontal-tb; padding: 4px 10px; }
+  .opp.left .opp-hand, .opp.right .opp-hand { gap: 1px; }
+  .opp.left .opp-sets, .opp.right .opp-sets { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .tile.xs { --tw: 34px; } .tile.sm { --tw: 40px; }
+  .opp.top .tile.back { --tw: 38px; }
+  .opp.left .tile.back, .opp.right .tile.back { --tw: 44px; height: 20px; }
+  .opp.left .tile.back svg, .opp.right .tile.back svg { height: 60px; }
+  .opp.left .opp-sets .tile, .opp.right .opp-sets .tile { --tw: 26px; }
+  .seat-label { font-size: .95rem; padding: 4px 12px; }
+  .pool { gap: 3px; }
+  .hand { --tw: min(calc((96vw - 120px) / 15), 76px); gap: 6px; flex-wrap: nowrap; }
+  .me-head h2 { font-size: 1.4rem; }
+  .btn.tool { font-size: 1rem; padding: 8px 14px; }
+  .topbar { padding: 10px 16px; font-size: 1.1rem; }
+}

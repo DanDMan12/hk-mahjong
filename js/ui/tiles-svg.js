@@ -94,7 +94,7 @@ export function tileSvg(kind) {
   const lbl = label(kind);
   return `<svg viewBox="0 0 60 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${tileName(kind).en}">${FRAME}` +
     `<g transform="translate(0,-1)">${face(kind)}</g>` +
-    (lbl ? `<text x="54" y="9" font-size="8" font-family="system-ui,sans-serif" fill="#7a7466" text-anchor="end" dominant-baseline="central">${lbl}</text>` : '') +
+    (lbl ? `<text x="55" y="10" font-size="11" font-weight="800" font-family="system-ui,sans-serif" fill="#3d382c" text-anchor="end" dominant-baseline="central">${lbl}</text>` : '') +
     `</svg>`;
 }
 
