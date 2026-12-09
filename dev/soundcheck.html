@@ -1,9 +1,12 @@
-<!DOCTYPE html><html><body><pre id="o"></pre><script type="module">
-// Plays every sound once; any audio error is printed. Open in a browser to listen.
-import { playAll } from '../js/ui/sound.js';
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width"><style>body{font:16px system-ui;background:#0b2e22;color:#fff;padding:16px}button{font-size:18px;margin:6px;padding:10px 16px}</style></head>
+<body><h3>Sound check: tap a button</h3><div id="b"></div><pre id="o"></pre><script type="module">
+import { playAll, unlockAudio, audioState } from '../js/ui/sound.js';
+unlockAudio();
 const o = document.getElementById('o');
 console.warn = (...a) => { o.textContent += 'ERROR ' + a.map(String).join(' ') + '\n'; };
-const names = ['discard', 'meld', 'alert', 'win', 'lose', 'drawn'];
-names.forEach((n, i) => setTimeout(() => { playAll([n]); o.textContent += 'played ' + n + '\n'; }, i * 900));
-setTimeout(() => { o.textContent += 'DONE\n'; }, names.length * 900);
+for (const n of ['discard', 'meld', 'alert', 'win', 'lose', 'drawn']) {
+  const b = document.createElement('button'); b.textContent = n;
+  b.onclick = () => { playAll([n]); o.textContent = `played ${n} — audio is ${audioState()}\n`; };
+  document.getElementById('b').append(b);
+}
 </script></body></html>

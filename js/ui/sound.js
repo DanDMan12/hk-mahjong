@@ -20,11 +20,24 @@ export function soundFor(prev, next) {
 }
 
 let ctx = null;
+export const audioState = () => ctx?.state ?? 'not started';
 const ac = () => {
   ctx ??= new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 };
+
+// Browsers only let audio start inside a tap/click/key press, so switch it on at the first one.
+export function unlockAudio() {
+  const go = () => {
+    try {
+      const c = ac(), b = c.createBufferSource();
+      b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); // silent blip (iOS needs it)
+      if (c.state === 'running') ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.removeEventListener(ev, go, true));
+    } catch (e) { console.warn('sound', e); }
+  };
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, go, true));
+}
 
 function clack(t, pitch = 1, vol = 0.5) {
   const c = ac();

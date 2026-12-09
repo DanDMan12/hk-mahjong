@@ -4,7 +4,7 @@ import { loadGame, saveGame, clearGame, loadSettings, saveSettings, recordHand }
 import { renderGame, diceDialog, resultDialog, matchOverDialog, handList } from './ui/table.js';
 import * as panels from './ui/panels.js';
 import { installDrag } from './ui/drag.js';
-import { soundFor, playAll } from './ui/sound.js';
+import { soundFor, playAll, unlockAudio } from './ui/sound.js';
 
 const app = document.getElementById('app');
 const store = window.localStorage;
@@ -125,6 +125,7 @@ function onTile(kind) {
 }
 
 panels.installTileNames(app);
+unlockAudio();
 installDrag(app, {
   canDrag: () => !!state && ui.screen === 'game' && !ui.dialog && !ui.coach && !ui.help && !ui.review && !['handOver', 'matchOver'].includes(state.phase),
   canDiscard: () => state.phase === 'discard' && state.turn === 0,
