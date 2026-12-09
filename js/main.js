@@ -63,13 +63,13 @@ async function runBots() {
   if (busy) return;
   busy = true;
   try {
-    while (state && ui.screen === 'game' && !ui.dialog && (state.phase === 'discard' || state.phase === 'claim')) {
+    while (state && ui.screen === 'game' && !ui.dialog && !ui.confirm && (state.phase === 'discard' || state.phase === 'claim')) {
       const bots = whoMustAct(state).filter(s => s !== 0);
       if (!bots.length) break;
       const seat = bots[0];
       const wasDiscard = state.phase === 'discard';
       await sleep(wasDiscard ? BOT_DELAY : 150);
-      if (ui.screen !== 'game' || ui.dialog) break;
+      if (ui.screen !== 'game' || ui.dialog || ui.confirm) break;
       if (!whoMustAct(state).includes(seat)) continue; // state changed while waiting (undo, new game)
       const r = chooseAction(state, seat, rng);
       rng = r.rng;
@@ -86,9 +86,13 @@ function afterChangeOnce() {
   if (ui.recordedHand !== `${state.seed}:${state.log.length}`) afterChange();
 }
 
+const hasSave = () => { const saved = loadGame(store); return !!saved && saved.phase !== 'matchOver'; };
 function render() {
-  if (ui.screen !== 'home' && ui.screen !== 'game') { app.innerHTML = panels.screen(ui.screen, { state, settings, ui }); return; }
-  if (ui.screen === 'home' || !state) { const saved = loadGame(store); app.innerHTML = panels.homeScreen(!!saved && saved.phase !== 'matchOver', settings); return; }
+  app.innerHTML = page() + (ui.confirm ? panels.confirmDialog(ui.confirm) : '');
+}
+function page() {
+  if (ui.screen !== 'home' && ui.screen !== 'game') return panels.screen(ui.screen, { state, settings, ui });
+  if (ui.screen === 'home' || !state) return panels.homeScreen(hasSave(), settings);
   let dialogHtml = '';
   if (ui.dialog === 'dice') dialogHtml = diceDialog(state);
   else if (ui.review) dialogHtml = panels.reviewDialog(ui.review);
@@ -96,7 +100,7 @@ function render() {
   else if (ui.help) dialogHtml = panels.helpDialog(state, ui);
   else if (state.phase === 'handOver') dialogHtml = resultDialog(state);
   else if (state.phase === 'matchOver') dialogHtml = matchOverDialog(state);
-  app.innerHTML = renderGame(state, {
+  return renderGame(state, {
     ...ui, dialogHtml, toolbar: panels.toolbar(state, ui, settings),
     dangerMap: settings.danger ? panels.dangerMap(state) : null,
   });
@@ -108,9 +112,10 @@ app.addEventListener('click', e => {
   const a = el.dataset.act;
   if (a === 'tile') return onTile(el.dataset.kind);
   if (a === 'do') return act(legalActions(state, 0)[+el.dataset.i]);
-  if (a === 'new') return startMatch(el.dataset.mode);
+  if (a === 'new') return hasSave() && !ui.confirm ? setUi({ confirm: { kind: 'new', mode: el.dataset.mode } }) : startMatch(el.dataset.mode);
+  if (a === 'cancelConfirm') return setUi({ confirm: null });
   if (a === 'resume') { state = loadGame(store); ui = { screen: 'game', selected: null, dialog: null, openHands: false }; render(); return runBots(); }
-  if (a === 'home') { ui = { screen: 'home' }; if (state?.phase === 'matchOver') clearGame(store); return render(); }
+  if (a === 'home') { ui = { screen: 'home', confirm: null }; if (state?.phase === 'matchOver') clearGame(store); return render(); }
   if (a === 'closeDialog') { ui = { ...ui, dialog: null }; render(); return runBots(); }
   if (a === 'sortHand') return setUi({ handOrder: null });
   if (a === 'nextHand') { ui = { ...ui, review: null, handOrder: null }; return act({ seat: 0, type: 'nextHand' }, { skipCoach: true }); }
@@ -127,7 +132,7 @@ function onTile(kind) {
 panels.installTileNames(app);
 unlockAudio();
 installDrag(app, {
-  canDrag: () => !!state && ui.screen === 'game' && !ui.dialog && !ui.coach && !ui.help && !ui.review && !['handOver', 'matchOver'].includes(state.phase),
+  canDrag: () => !!state && ui.screen === 'game' && !ui.dialog && !ui.confirm && !ui.coach && !ui.help && !ui.review && !['handOver', 'matchOver'].includes(state.phase),
   canDiscard: () => state.phase === 'discard' && state.turn === 0,
   onDrop: kind => act({ seat: 0, type: 'discard', tile: kind }),
   onReorder: (from, to) => {
@@ -136,6 +141,22 @@ installDrag(app, {
     list.splice(to, 0, k);
     setUi({ handOrder: list });
   },
+});
+
+// Android back button: step back inside the app instead of closing it. Off the main menu we keep one
+// extra history entry; pressing back pops it and we handle it here. On the main menu back closes the app.
+const armBack = () => { if (ui.screen !== 'home' && !history.state?.inApp) history.pushState({ inApp: 1 }, ''); };
+document.addEventListener('pointerdown', armBack, true); // Chrome only honours entries added after a tap
+window.addEventListener('popstate', () => {
+  if (ui.confirm) setUi({ confirm: null });
+  else if (ui.screen === 'game') {
+    if (ui.help) setUi({ help: false, helpShow: null });
+    else if (ui.review) setUi({ review: null });
+    else if (ui.coach) setUi({ coach: null, selected: null });
+    else setUi({ confirm: { kind: 'leave' } });
+  } else if (ui.screen !== 'home') app.querySelector('.page-top .back')?.click();
+  else return history.back(); // main menu: leave the app as usual
+  armBack();
 });
 
 // Dev hooks for scripted screenshots: ?dev=game&seed=N&auto=K plays K human moves with the bot brain.

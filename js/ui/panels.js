@@ -27,6 +27,18 @@ export const homeScreen = (canResume, settings) => `<div class="home">
   </div>
 </div>`;
 
+// Yes/no prompts: leaving a game, or starting a new one over a saved game.
+export function confirmDialog(c) {
+  if (c.kind === 'leave') return `<div class="overlay"><div class="dialog"><h2>Go to the main menu?</h2>
+    <p>Your game is saved. You can resume it from the main menu.</p>
+    <div class="row"><button class="btn" data-act="cancelConfirm">Keep playing</button><button class="btn primary" data-act="home">Main menu</button></div></div></div>`;
+  return `<div class="overlay"><div class="dialog"><h2>You have a game in progress</h2>
+    <p>Starting a new game replaces your saved one.</p>
+    <div class="row col"><button class="btn primary" data-act="resume">Continue saved game</button>
+    <button class="btn" data-act="new" data-mode="${c.mode}">Start new game (lose the save)</button>
+    <button class="btn ghost" data-act="cancelConfirm">Cancel</button></div></div></div>`;
+}
+
 // ---------- toolbar, help, coach, danger ----------
 export function toolbar(state, ui, settings) {
   if (state.phase !== 'discard' && state.phase !== 'claim') return '';

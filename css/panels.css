@@ -60,3 +60,5 @@
 /* long tile groups (Nine Gates, Thirteen Orphans) wrap instead of widening the page */
 .ex .meld { flex-wrap: wrap; } .pat > div { min-width: 0; }
 .page { overflow-x: hidden; }
+.dialog .row.col { flex-direction: column; align-items: stretch; }
+.home ~ .overlay { position: fixed; }
