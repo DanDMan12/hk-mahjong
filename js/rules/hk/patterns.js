@@ -1,0 +1,46 @@
+// HK pattern catalog: data for scoring, help and the scoring reference screen.
+// fan: number or 'limit' (scores the cap). replaces: ids not scored when this one is.
+const P = (id, en, zh, fan, desc, tags = [], replaces = [], example = null) => ({ id, en, zh, fan, desc, tags, replaces, example });
+const x3 = t => [t, t, t], x4 = t => [t, t, t, t], x2 = t => [t, t];
+
+export const CATALOG = [
+  P('thirteenOrphans', 'Thirteen Orphans', '十三么', 'limit', 'One each of 1 and 9 of every suit, all four winds and all three dragons, plus any one duplicate.', ['Concealed only', 'Scored alone'], [],
+    [['m1','m9','p1','p9','s1','s9'], ['we','ws','ww','wn'], ['dr','dg','dw'], ['m1']]),
+  P('greatWinds', 'Great Four Winds', '大四喜', 'limit', 'Pungs or kongs of all four winds.', [], [], [x3('we'), x3('ws'), x3('ww'), x3('wn'), x2('dg')]),
+  P('allHonours', 'All Honours', '字一色', 'limit', 'Only wind and dragon tiles.', [], [], [x3('we'), x3('ws'), x3('dr'), x3('dg'), x2('wn')]),
+  P('nineGates', 'Nine Gates', '九子連環', 'limit', '1112345678999 in one suit, plus any one more tile of that suit.', ['Concealed only'], [],
+    [['p1','p1','p1','p2','p3','p4','p5','p6','p7','p8','p9','p9','p9'], ['p5']]),
+  P('fourConcealedPungs', 'Four Concealed Pungs', '坎坎糊', 'limit', 'Four pungs or kongs all formed from your own draws. Winning off a discard counts only if the discard completes your pair.', ['Concealed only'], [],
+    [x3('m2'), x3('p5'), x3('s7'), x3('dr'), x2('we')]),
+  P('allTerminals', 'All Terminals', '清么九', 'limit', 'Only 1s and 9s.', [], [], [x3('m1'), x3('m9'), x3('p1'), x3('s9'), x2('p9')]),
+  P('allKongs', 'All Kongs', '十八羅漢', 'limit', 'Four kongs (open or concealed) plus a pair.', [], [], [x4('s1'), x4('m9'), x4('p5'), x4('dr'), x2('we')]),
+  P('heavenly', 'Heavenly Hand', '天糊', 'limit', 'The dealer wins with the original 14 tiles.', [], []),
+  P('earthly', 'Earthly Hand', '地糊', 'limit', "A non-dealer wins on the dealer's very first discard.", [], []),
+  P('eightFlowers', 'Eight Flowers', '八仙過海', 'limit', 'Collect all eight flower and season tiles. Wins on the spot.', [], [], [['f1','f2','f3','f4'], ['f5','f6','f7','f8']]),
+  P('greatDragons', 'Great Three Dragons', '大三元', 8, 'Pungs or kongs of all three dragons.', [], ['dragonPung'], [x3('dr'), x3('dg'), x3('dw'), ['m2','m3','m4'], x2('p8')]),
+  P('kongOnKong', 'Kong on Kong', '槓上槓', 8, 'Declare a kong, the replacement tile makes another kong, and its replacement wins.', [], ['kongReplacement', 'selfDrawn']),
+  P('fullFlush', 'Full Flush', '清一色', 7, 'Every tile from one suit, no honours.', [], ['halfFlush'], [['s1','s2','s3'], ['s4','s5','s6'], x3('s7'), ['s7','s8','s9'], x2('s2')]),
+  P('smallWinds', 'Small Four Winds', '小四喜', 6, 'Pungs of three winds plus a pair of the fourth.', [], ['seatWind', 'prevailingWind'], [x3('we'), x3('ws'), x3('ww'), x2('wn'), ['m4','m5','m6']]),
+  P('smallDragons', 'Small Three Dragons', '小三元', 5, 'Pungs of two dragons plus a pair of the third.', [], ['dragonPung'], [x3('dr'), x3('dg'), x2('dw'), ['p1','p2','p3'], x3('s6')]),
+  P('allPungs', 'All Pungs', '對對糊', 3, 'Four pungs or kongs plus a pair, no chows.', [], [], [x3('m3'), x3('p7'), x3('s1'), x3('we'), x2('dw')]),
+  P('halfFlush', 'Half Flush', '混一色', 3, 'Tiles from one suit plus honours.', [], [], [['m1','m2','m3'], ['m5','m6','m7'], x3('m9'), x3('dr'), x2('ws')]),
+  P('sevenFlowers', 'Seven Flowers Robbing the Eighth', '七搶一', 3, 'Hold seven flowers/seasons and take the eighth from the player who draws it. Wins on the spot.', [], []),
+  P('kongReplacement', 'Win on Kong Replacement', '槓上開花', 2, 'Win with the replacement tile drawn after declaring a kong.', [], ['selfDrawn']),
+  P('flowerSet', 'Full Set of Flowers', '一台花', 2, 'All four flowers 梅蘭菊竹.', [], ['ownFlower'], [['f1','f2','f3','f4']]),
+  P('seasonSet', 'Full Set of Seasons', '一台花', 2, 'All four seasons 春夏秋冬.', [], ['ownSeason'], [['f5','f6','f7','f8']]),
+  P('commonHand', 'Common Hand', '平糊', 1, 'Four chows plus a pair.', [], [], [['m1','m2','m3'], ['m6','m7','m8'], ['p3','p4','p5'], ['s4','s5','s6'], x2('s9')]),
+  P('mixedTerminals', 'Mixed Terminals', '花么九', 1, 'Only 1s, 9s and honours.', [], [], [x3('m1'), x3('p9'), x3('we'), x3('dg'), x2('s1')]),
+  P('dragonPung', 'Dragon Pung', '三元牌', 1, 'Each pung or kong of a dragon.', [], [], [x3('dr')]),
+  P('seatWind', 'Seat Wind', '門風', 1, 'A pung or kong of your own seat wind.', [], [], [x3('ws')]),
+  P('prevailingWind', 'Prevailing Wind', '圈風', 1, 'A pung or kong of the prevailing (round) wind.', [], [], [x3('we')]),
+  P('selfDrawn', 'Self-drawn', '自摸', 1, 'Win by drawing the winning tile yourself.', []),
+  P('concealed', 'Concealed Hand', '門前清', 1, 'Win without claiming any discard to make a set (concealed kongs are fine).', []),
+  P('noFlowers', 'No Flowers', '無花', 1, 'Win holding no flower or season tiles.', []),
+  P('ownFlower', 'Own Flower', '正花', 1, 'The flower numbered for your seat (East 1, South 2, West 3, North 4).', []),
+  P('ownSeason', 'Own Season', '正花', 1, 'The season numbered for your seat (East 1, South 2, West 3, North 4).', []),
+  P('lastTile', 'Last Tile', '海底撈月', 1, 'Win on the very last tile of the wall.', []),
+  P('robbedKong', 'Robbing a Kong', '搶槓', 1, "Win by taking the tile another player adds to make a kong.", []),
+  P('chicken', 'Chicken Hand', '雞糊', 0, 'A winning shape with no scoring patterns. Only allowed when the minimum fan is 0.', [], [],
+    [['m1','m2','m3'], x3('p5'), ['s2','s3','s4'], ['s7','s8','s9'], x2('m9')]),
+];
+export const BY_ID = Object.fromEntries(CATALOG.map(p => [p.id, p]));
