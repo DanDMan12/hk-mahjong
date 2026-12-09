@@ -48,3 +48,12 @@
 .tile-tip b { font-size: 1.1rem; margin-right: 4px; }
 .rev-hand .meld { flex-wrap: wrap; }
 .dialog .you, .dialog .better, .dialog .claim-on { margin: 6px 0; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.targets li[data-act] { cursor: pointer; } .targets li.open { background: #0f2a20; border-radius: 10px; }
+.chev { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.example { margin-top: 8px; } .example small { color: var(--muted); }
+.example .ex { gap: 4px; }
+.tile.missing { opacity: .4; outline: 1.5px dashed var(--gold); outline-offset: -1px; border-radius: 4px; }
+.need-key { color: var(--gold); }
+/* Back button and fan headings stay on screen while you scroll */
+.page-top { position: sticky; top: -16px; z-index: 3; height: calc(2.6rem + 24px); margin: -16px -16px 0; padding: 16px 16px 8px; background: var(--bg); }
+.reference .grp { position: sticky; top: calc(2.6rem + 8px); z-index: 2; }

@@ -159,3 +159,65 @@ export function danger(state, seat, tile) {
   }
   return worst;
 }
+
+// One finished version of a Help target, built to keep as many of your tiles as possible.
+// Returns groups of { k, have }: have = false marks a tile you still need. null if it can't be built.
+export function exampleHand(state, seat, name) {
+  const p = state.players[seat];
+  const c = candidates(p, p.wind, state.prevailing).find(x => x.name === name);
+  if (!c) return null;
+  const held = toCounts(p.hand), vis = visibleCounts(state, seat);
+  const avail = KINDS.map((k, i) => (c.allowed && !c.allowed.has(k) ? 0 : 4 - vis[i]));
+  const mark = groups => { // tiles you hold count as "have", first come first served
+    const left = [...held];
+    return groups.map(g => g.map(k => ({ k, have: left[idx(k)]-- > 0 })));
+  };
+  const melds = p.melds.map(m => m.tiles.map(k => ({ k, have: true })));
+  if (c.orphans) {
+    const O = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+    const dup = O.find(i => held[i] >= 2) ?? O.find(i => held[i]) ?? 0;
+    return mark([O.map(i => KINDS[i]).concat(KINDS[dup])]);
+  }
+  // fixed sets: required pungs you haven't melded yet
+  const meldPungs = p.melds.filter(m => m.type !== 'chow').map(m => m.tiles[0]);
+  const fixed = (c.require ?? []).filter(v => !meldPungs.includes(v)).map(v => [v, v, v]);
+  const used = new Array(34).fill(0);
+  for (const g of fixed) for (const k of g) used[idx(k)]++;
+  if (used.some((n, i) => n > avail[i])) return null;
+  const opts = [];
+  for (let i = 0; i < 34; i++) {
+    if (c.shape !== 'chows') opts.push([i, i, i]);
+    if (c.shape !== 'pungs' && i < 27 && i % 9 <= 6) opts.push([i, i + 1, i + 2]);
+  }
+  const gain = s => s.reduce((a, i, j) => a + (held[i] > s.slice(0, j).filter(x => x === i).length ? 1 : 0), 0);
+  opts.sort((a, b) => gain(b) - gain(a));
+  const kept = () => used.reduce((a, n, i) => a + Math.min(n, held[i]), 0);
+  const B = 4 - p.melds.length - fixed.length;
+  let best = null, bestScore = -1;
+  // ponytail: brute-force search over sets (<=4 of 55 options, pruned); fine for one tap.
+  const dfs = (from, chosen) => {
+    if (kept() + 3 * (B - chosen.length) + 2 <= bestScore) return;
+    if (chosen.length === B) {
+      for (let i = 0; i < 34; i++) {
+        if (used[i] + 2 > avail[i]) continue;
+        used[i] += 2;
+        const honors = used.slice(27).some(n => n) || p.melds.some(m => isHonor(m.tiles[0]));
+        const score = kept();
+        if (score > bestScore && (!c.id.startsWith('halfFlush') || honors)) { bestScore = score; best = [...chosen, [i, i]]; }
+        used[i] -= 2;
+      }
+      return;
+    }
+    for (let o = from; o < opts.length; o++) {
+      const s = opts[o];
+      if (s.some(i => used[i] + s.filter(x => x === i).length > avail[i])) continue;
+      s.forEach(i => used[i]++);
+      dfs(o, [...chosen, s]);
+      s.forEach(i => used[i]--);
+    }
+  };
+  dfs(0, []);
+  if (!best) return null;
+  const groups = [...fixed, ...best.map(g => g.map(i => KINDS[i]))].sort((a, b) => idx(a[0]) - idx(b[0]));
+  return melds.concat(mark(groups));
+}

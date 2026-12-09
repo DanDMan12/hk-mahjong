@@ -93,7 +93,7 @@ function render() {
   if (ui.dialog === 'dice') dialogHtml = diceDialog(state);
   else if (ui.review) dialogHtml = panels.reviewDialog(ui.review);
   else if (ui.coach) dialogHtml = panels.coachDialog(ui.coach.warn);
-  else if (ui.help) dialogHtml = panels.helpDialog(state);
+  else if (ui.help) dialogHtml = panels.helpDialog(state, ui);
   else if (state.phase === 'handOver') dialogHtml = resultDialog(state);
   else if (state.phase === 'matchOver') dialogHtml = matchOverDialog(state);
   app.innerHTML = renderGame(state, {
@@ -161,6 +161,7 @@ if (qs.get('dev')) {
     const c = chooseAction(state, seat, r); r = c.rng; pl.bot = bot; state = apply(state, c.action);
   }
   if (qs.get('help')) ui.help = true;
+  if (qs.get('show')) ui.helpShow = qs.get('show');
   if (qs.get('review') && state.phase === 'handOver') ui.review = panels.buildReview(state);
   render();
 } else {

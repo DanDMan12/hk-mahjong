@@ -120,7 +120,7 @@ export function renderGame(s, ui) {
   <section class="me">
     <div class="me-head">${seatLabel(s, 0)}<h2>Your hand</h2><button class="btn tool sort" data-act="sortHand" title="Sort your hand">⇅ Sort</button><span class="status">${statusText(s)}</span></div>
     ${me.melds.length || me.bonus.length ? `<div class="me-sets">${meldsHtml(me.melds)}${tiles(me.bonus, 'sm bonus')}</div>` : ''}
-    <div class="hand">${handTray(s, ui)}</div>
+    <div class="hand" style="--n:${me.hand.length}">${handTray(s, ui)}</div>
     <div class="actions">${ui.toolbar ?? ''}</div>
   </section>
   ${ui.dialogHtml ?? ''}

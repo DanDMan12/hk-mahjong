@@ -1,2 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}iframe{border:0;width:390px;height:844px;display:block}</style></head>
-<body><iframe id="f"></iframe><script>document.getElementById('f').src = '../index.html' + location.search;</script></body></html>
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}iframe{border:0;width:412px;height:915px;display:block}</style></head>
+<body><iframe id="f"></iframe><script>const f = document.getElementById('f'), sc = +new URLSearchParams(location.search).get('scroll');
+f.src = '../index.html' + location.search;
+if (sc) f.onload = () => setTimeout(() => { const p = f.contentDocument.querySelector('.page, .dialog'); if (p) p.scrollTop = sc; }, 1500);</script></body></html>

@@ -145,3 +145,18 @@ button { font: inherit; color: inherit; }
 .claim-bar { width: max-content; max-width: 88vw; }
 .me-head h2, .btn.tool.sort { white-space: nowrap; }
 .me-head .status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }
+
+/* Phones (everything that isn't the wide layout above): make the table and hand fit the screen. */
+@media (max-width: 899px), (max-height: 699px) {
+  /* side players' tiles shrink to fit their column, so they never run off the table */
+  .opp.left .opp-hand, .opp.right .opp-hand { flex: 1 1 0; min-height: 0; width: 100%; container-type: size; align-items: center; justify-content: flex-start; }
+  .tile.back.side { --tw: min(26px, calc((100cqh / 14 - 1px) * 82 / 60)); }
+  .opp.left .opp-hand .tile:not(.side), .opp.right .opp-hand .tile:not(.side) { --tw: min(20px, calc((100cqh / 14 - 1px) * 60 / 82)); }
+  /* your hand in one row: tiles as wide as the row allows (--n = tiles in hand) */
+  .hand { flex-wrap: nowrap; gap: 3px; --tw: min(calc((min(100vw, 720px) - 32px - var(--n) * 3px) / var(--n)), 54px); }
+  .hand-tile.drawn { margin-left: 8px; }
+  .me-head h2 { display: none; }
+  /* tool buttons in one row */
+  .actions .tools { flex-wrap: nowrap; margin-left: 0; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .actions .btn.tool { padding: 6px 7px; font-size: .8rem; flex: 1 0 auto; }
+}

@@ -43,3 +43,17 @@ test('danger is 0 against an opponent who discarded that tile', () => {
   assert.equal(danger(s, 0, 'p5'), 0);
   assert.ok(danger(s, 0, 's5') > 0.5);
 });
+
+test('example hand keeps your tiles and marks the ones you still need', async () => {
+  const { exampleHand } = await import('../js/engine/analysis.js');
+  const s = at(['m1','m1','m1','m5','m5','m5','m9','m9','m9','dr','dr','dr','ww']);
+  const ex = exampleHand(s, 0, targets(s, 0)[0].name);
+  const flat = ex.flat();
+  assert.equal(flat.length, 14);
+  assert.equal(flat.filter(t => t.have).length, 13);       // everything you hold is used
+  assert.deepEqual(flat.filter(t => !t.have).map(t => t.k), ['ww']); // one more West for the pair
+  for (const t of targets(s, 0)) {
+    const e = exampleHand(s, 0, t.name);
+    assert.ok(e && e.flat().length >= 14, t.name);
+  }
+});

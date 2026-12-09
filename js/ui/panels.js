@@ -1,7 +1,7 @@
 // Learning tools, menus and secondary screens.
 import { tile, tiles, meldsHtml } from './table.js';
 import { sortTiles, tileName } from '../core/tiles.js';
-import { targets, danger } from '../engine/analysis.js';
+import { targets, danger, exampleHand } from '../engine/analysis.js';
 import { coachCheck, handStart, reviewHand } from '../engine/review.js';
 import { CATALOG } from '../rules/hk/patterns.js';
 import { getStats, undo } from '../store/store.js';
@@ -70,16 +70,24 @@ export function dangerMap(state) {
   return m;
 }
 
-export function helpDialog(state) {
+const exampleHtml = (state, name) => {
+  const ex = exampleHand(state, 0, name);
+  if (!ex) return '<div class="example"><small>Can’t be completed with the tiles left.</small></div>';
+  return `<div class="example"><small>Finished, it could look like this. <span class="need-key">Faded</span> tiles are ones you still need.</small>
+    <div class="ex">${ex.map(g => `<div class="meld grp-box">${g.map(t => tile(t.k, t.have ? 'xs' : 'xs missing')).join('')}</div>`).join('')}</div></div>`;
+};
+
+export function helpDialog(state, ui = {}) {
   const all = targets(state, 0);
   const list = all.filter(t => t.tilesAway <= (all[0]?.tilesAway ?? 0) + 3);
-  const rows = list.length ? list.map(t => `<li>
-      <div class="t-head"><b>${esc(t.name)}</b><span class="fan">${t.fan} fan</span></div>
+  const rows = list.length ? list.map(t => `<li class="${ui.helpShow === t.name ? 'open' : ''}" data-act="helpShow" data-name="${esc(t.name)}">
+      <div class="t-head"><b>${esc(t.name)}</b><span class="fan">${t.fan} fan <span class="chev">${ui.helpShow === t.name ? '▴' : '▾'}</span></span></div>
       <div class="t-sub">${t.tilesAway === 0 ? 'Ready to win now!' : `${t.tilesAway} tile${t.tilesAway > 1 ? 's' : ''} away`}${t.selfDrawOnly ? ' · needs a self-draw to reach the minimum' : ''}</div>
       ${t.need.length ? `<div class="need"><small>Tiles that help:</small> ${tiles(t.need.slice(0, 10), 'xs')}</div>` : ''}
+      ${ui.helpShow === t.name ? exampleHtml(state, t.name) : ''}
     </li>`).join('') : '<li>No hand can reach the minimum fan from here. Play safe: discard tiles others have already thrown.</li>';
   return `<div class="overlay"><div class="dialog help"><h2>Hands you're close to</h2>
-    <p>Minimum to win: ${state.settings.minFan} fan. Fan shown include your flowers and what you already hold.</p>
+    <p>Minimum to win: ${state.settings.minFan} fan. Fan shown include your flowers and what you already hold. Tap a hand to see it finished.</p>
     <ul class="targets">${rows}</ul>
     <div class="row"><button class="btn" data-act="screen" data-screen="reference">All hands</button><button class="btn primary" data-act="closeHelp">Got it</button></div>
   </div></div>`;
@@ -133,7 +141,7 @@ const OPTIONS = [
 ];
 
 export function screen(name, { settings, state }) {
-  const back = `<button class="btn ghost back" data-act="${state && name !== 'settings' && ui_inGame ? 'backToGame' : 'home'}">‹ Back</button>`;
+  const back = `<div class="page-top"><button class="btn ghost back" data-act="${state && name !== 'settings' && ui_inGame ? 'backToGame' : 'home'}">‹ Back</button></div>`;
   if (name === 'settings') {
     return `<div class="page">${back}<h1>Settings</h1><p class="sub">Rule changes apply to the next new game.</p>
       ${OPTIONS.map(([key, label, opts]) => `<div class="setting"><label>${label}</label><div class="seg">${opts.map(([v, t]) =>
@@ -182,7 +190,8 @@ export function onAction(a, el, ctx) {
     case 'screen': ui_inGame = ui.screen === 'game'; return setUi({ screen: el.dataset.screen, help: false });
     case 'backToGame': return setUi({ screen: 'game' });
     case 'help': return setUi({ help: true });
-    case 'closeHelp': return setUi({ help: false });
+    case 'closeHelp': return setUi({ help: false, helpShow: null });
+    case 'helpShow': return setUi({ helpShow: ui.helpShow === el.dataset.name ? null : el.dataset.name });
     case 'undo': try { ctx.undoTo(undo(state)); } catch { /* real mode */ } return;
     case 'toggleOpen': return setUi({ openHands: !ui.openHands });
     case 'toggle': return setSettings({ ...settings, [el.dataset.key]: !settings[el.dataset.key] });
