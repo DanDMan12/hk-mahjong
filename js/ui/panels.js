@@ -38,6 +38,7 @@ export function toolbar(state, ui, settings) {
     ${practice ? `<button class="btn tool ${ui.openHands ? 'on' : ''}" data-act="toggleOpen">👁 Open</button>` : ''}
     <button class="btn tool ${settings.coach ? 'on' : ''}" data-act="toggle" data-key="coach">Coach</button>
     <button class="btn tool ${settings.danger ? 'on' : ''}" data-act="toggle" data-key="danger">Danger</button>
+    <button class="btn tool ${settings.sound ? 'on' : ''}" data-act="toggle" data-key="sound" aria-label="Sound">${settings.sound ? '🔊' : '🔇'}</button>
   </div>`;
 }
 

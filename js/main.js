@@ -4,6 +4,7 @@ import { loadGame, saveGame, clearGame, loadSettings, saveSettings, recordHand }
 import { renderGame, diceDialog, resultDialog, matchOverDialog, handList } from './ui/table.js';
 import * as panels from './ui/panels.js';
 import { installDrag } from './ui/drag.js';
+import { soundFor, playAll } from './ui/sound.js';
 
 const app = document.getElementById('app');
 const store = window.localStorage;
@@ -40,7 +41,9 @@ export function act(action, { skipCoach = false } = {}) {
   }
   // keep the player's own arrangement: freeze what's on screen (handList drops tiles that leave)
   const handOrder = ui.handOrder && action.seat === 0 ? handList(state, ui.handOrder).list : ui.handOrder;
+  const prev = state;
   state = apply(state, action);
+  playAll(soundFor(prev, state), settings.sound);
   ui = { ...ui, handOrder, selected: null, coach: null, help: false };
   afterChange();
 }
@@ -70,7 +73,9 @@ async function runBots() {
       if (!whoMustAct(state).includes(seat)) continue; // state changed while waiting (undo, new game)
       const r = chooseAction(state, seat, rng);
       rng = r.rng;
+      const prev = state;
       state = apply(state, r.action);
+      playAll(soundFor(prev, state), settings.sound);
       saveGame(store, state);
       render();
     }
